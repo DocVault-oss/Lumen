@@ -293,6 +293,7 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
   </nav>
   <div class="acts">
     <button class="btn sq" id="gear" title="Settings" aria-label="Settings" data-i="gear"></button><button class="btn sq" id="snd" title="Toggle sounds" aria-label="Toggle sounds"></button>
+    <button class="btn" id="acct"><i data-i="user" data-s="14"></i><span class="hide-s" id="acct-t">Sign in</span></button>
     <button class="btn" id="admin-open"><i data-i="shield" data-s="14"></i><span class="hide-s">Admin</span></button>
   </div>
 </div></header>
@@ -367,12 +368,25 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
   <div class="mh"><span style="display:flex;gap:8px;align-items:center"><i data-i="gear" data-s="17"></i>Settings</span><button class="del" id="s-close" aria-label="Close" data-i="x"></button></div>
   <div class="mb" id="sbody"></div>
 </div></div>
+<div class="modal" id="amodal"><div class="mp" style="max-width:420px">
+  <div class="mh"><span style="display:flex;gap:8px;align-items:center"><i data-i="user" data-s="17"></i>Account</span><button class="del" id="a-close" aria-label="Close" data-i="x"></button></div>
+  <form class="mb" id="aform">
+    <div class="seg" id="atabs" style="margin-bottom:16px"><button type="button" class="on" data-am="in">Sign In</button><button type="button" data-am="up">Sign Up</button></div>
+    <div class="err" id="au-err"></div>
+    <div class="field" id="au-nf" style="display:none"><label class="label" for="au-name">Display name</label><input class="input" id="au-name" maxlength="40" placeholder="e.g. Alex"></div>
+    <div class="field"><label class="label" for="au-em">Email</label><input class="input" id="au-em" type="email" required autocomplete="email" placeholder="you@email.com"></div>
+    <div class="field"><label class="label" for="au-pw">Password</label><input class="input" id="au-pw" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
+    <button class="btn pri full" id="au-go" type="submit">Sign In</button>
+    <p class="hint">Sign in to submit requests and upvote. Browsing the queue is open to everyone.</p>
+  </form>
+  <div class="mb" id="aout" style="display:none"><p class="hint" style="margin:0 0 14px">Signed in as <b id="aout-t"></b></p><button class="btn full" id="au-out">Log out</button></div>
+</div></div>
 <div class="modal" id="dmodal"><div class="mp dm"><div class="mh"><span>Details</span><button class="del" id="d-close" aria-label="Close" data-i="x"></button></div><div class="mb" id="dbody"></div></div></div>
 <div class="toast" id="toast"><span id="toast-i"></span><span id="toast-t"></span></div>
 
 <script>
 /* ---------- icons ---------- */
-const P={pin:'<path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/>',gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 12h18M3 16h4M17 8h4M17 16h4"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',send:'<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>',up:'<path d="m18 15-6-6-6 6"/>',trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.5-2 2-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.5 2 2 2 3.8M18 2H6v7a6 6 0 0 0 12 0z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',vol:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>',mute:'<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',link:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',warn:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',compass:'<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>'};
+const P={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',pin:'<path d="M12 17v5M9 3h6l-1 6 3 3H7l3-3z"/>',gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',film:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 12h18M3 16h4M17 8h4M17 16h4"/>',shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',send:'<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>',up:'<path d="m18 15-6-6-6 6"/>',trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.5-2 2-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.5 2 2 2 3.8M18 2H6v7a6 6 0 0 0 12 0z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',vol:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a9 9 0 0 1 0 14"/>',mute:'<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',inbox:'<path d="M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',link:'<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',warn:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',compass:'<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/>'};
 const ic=(n,s=16)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[n]}</svg>`;
 const hydrate=()=>document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=ic(e.dataset.i,+e.dataset.s||16)});
 
@@ -412,7 +426,7 @@ document.addEventListener('mouseover',e=>{
 
 /* ---------- state ---------- */
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
-let requests=load('mr2_requests',[]),settings=load('mr2_settings',{webhook:''}),votes=load('mr2_votes',{});
+let requests=[],settings=load('mr2_settings',{webhook:''}),votes={};
 let filter='All',view='requests',topMode='all',popId=null,deb=null,DB=null,UID=null,voteDocs=[],sugSeq=0,SAMPLE=null,pickedImg='';
 const PACKS={aurora:['#8b5cf6','#ec4899','#22d3ee'],sunset:['#f97316','#ec4899','#facc15'],midnight:['#3b82f6','#6366f1','#0ea5e9'],frost:['#38bdf8','#a5b4fc','#e0f2fe']};
 const ACC={violet:['#8b5cf6','#a78bfa'],blue:['#4f8ef7','#6ba3ff'],emerald:['#10b981','#34d399'],rose:['#f43f5e','#fb7185'],amber:['#f59e0b','#fbbf24']};
@@ -433,12 +447,11 @@ const STATUS=['Pending','In Progress','Completed','Declined'];
 const badge=r=>`<span class="badge b${Math.max(0,STATUS.indexOf(r.status))}">${esc(r.status)}</span>`;
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
 function persist(){
-  try{localStorage.setItem('mr2_settings',JSON.stringify(settings));if(!DB){localStorage.setItem('mr2_requests',JSON.stringify(requests));localStorage.setItem('mr2_votes',JSON.stringify(votes))}}catch(e){}
+  try{localStorage.setItem('mr2_settings',JSON.stringify(settings))}catch(e){}
   render();
 }
-async function dbw(fn){try{await fn()}catch(e){sfx.err();toast('Could not save. You may have view-only access.','warn')}}
-const reqDoc=id=>DB.collection('requests').doc(id);
-const voteDoc=id=>DB.collection('votes').doc(id+'_'+UID);
+const chk=r=>{if(r.error)throw r.error;return r};
+async function dbw(fn){try{await fn()}catch(e){sfx.err();toast('Could not save: '+(e.message||'check your connection'),'warn');loadAll()}}
 let tt;
 function toast(msg,icon='check'){$('toast-i').innerHTML=ic(icon,16);$('toast-t').textContent=msg;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function burst(el){
@@ -464,7 +477,7 @@ window.addEventListener('hashchange',()=>setView(location.hash.slice(1),true));
 /* ---------- render ---------- */
 function pill(){
   const c={};STATUS.forEach(s=>c[s]=requests.filter(r=>r.status===s).length);
-  $('pill').innerHTML=`<span class="dot am"></span><span><b>${c.Pending}</b> Pending</span><span class="dot bl"></span><span><b>${c['In Progress']}</b> In Progress</span><span class="dot gr"></span><span><b>${c.Completed}</b> Completed</span>${DB?'<span class="dot gr"></span><span>Live</span>':'<span class="dot" style="background:var(--d)"></span><span>Saved on this device</span>'}`;
+  $('pill').innerHTML=`<span class="dot am"></span><span><b>${c.Pending}</b> Pending</span><span class="dot bl"></span><span><b>${c['In Progress']}</b> In Progress</span><span class="dot gr"></span><span><b>${c.Completed}</b> Completed</span>${DB?'<span class="dot gr"></span><span>Live</span>':'<span class="dot" style="background:var(--d)"></span><span>Offline</span>'}`;
   $('n-req').textContent=requests.length;
   $('n-top').textContent=requests.filter(r=>r.votes>0).length;
 }
@@ -500,16 +513,17 @@ function render(){applySite();pill();renderQueue();renderTop();renderFeed();popI
 
 /* ---------- voting ---------- */
 function toggleVote(id){
+  if(!UID){sfx.err();toast('Sign in to upvote','warn');openAuth();return}
   const r=requests.find(x=>x.id===id);if(!r)return;
   const on=!votes[id];
   if(on){popId=id;sfx.up();votes[id]=true;r.votes++}else{sfx.down();delete votes[id];r.votes=Math.max(0,r.votes-1)}
-  if(DB)dbw(()=>on?voteDoc(id).set({rid:id,uid:UID}):voteDoc(id).delete());
+  dbw(async()=>{chk(on?await sb.from('upvotes').insert({request_id:id,user_id:UID}):await sb.from('upvotes').delete().eq('request_id',id).eq('user_id',UID))});
   persist();
 }
 
 /* ---------- form + TMDB ---------- */
 $('f-title').addEventListener('input',e=>{
-  pickedImg='';const v=e.target.value.trim().toLowerCase();
+  pickedImg='';pickedTid=null;const v=e.target.value.trim().toLowerCase();
   $('dup').classList.toggle('show',v.length>2&&requests.some(r=>r.title.toLowerCase().includes(v)));
   clearTimeout(deb);
   if(v.length<3){$('dd').classList.remove('show');sugSeq++;return}
@@ -520,7 +534,7 @@ $('f-title').addEventListener('input',e=>{
       const items=await suggest(v);
       if(my!==sugSeq)return;
       if(items.length){
-        $('dd').innerHTML=items.map(i=>`<div data-img="${esc(i.img||'')}" data-pick="${esc(i.year?i.title+' ('+i.year+')':i.title)}"><span class="l">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:''}<span>${esc(i.title)}${i.year?` <small>(${esc(i.year)})</small>`:''}${i.match?'':' <small class="sim">similar</small>'}${i.genres?`<br><small>${esc(i.genres)}</small>`:''}</span></span><small>${esc(i.type||'')}</small></div>`).join('');
+        $('dd').innerHTML=items.map(i=>`<div data-tid="${+i.id||''}" data-img="${esc(i.img||'')}" data-pick="${esc(i.year?i.title+' ('+i.year+')':i.title)}"><span class="l">${i.img?`<img src="${esc(i.img)}" alt="" loading="lazy">`:''}<span>${esc(i.title)}${i.year?` <small>(${esc(i.year)})</small>`:''}${i.match?'':' <small class="sim">similar</small>'}${i.genres?`<br><small>${esc(i.genres)}</small>`:''}</span></span><small>${esc(i.type||'')}</small></div>`).join('');
       }else $('dd').classList.remove('show');
     }catch(e){$('dd').classList.remove('show')}
   },350);
@@ -528,12 +542,13 @@ $('f-title').addEventListener('input',e=>{
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const req={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:$('f-title').value.trim(),requester:$('f-name').value.trim(),format:$('f-fmt').value,notes:$('f-notes').value.trim(),img:pickedImg,status:'Pending',url:'',adminReply:'',votes:1,timestamp:Date.now()};
+  if(!UID){sfx.err();toast('Sign in to submit a request','warn');openAuth();return}
   if(!req.title||!req.requester){sfx.err();return}
   if(settings.open===false){sfx.err();toast('Requests are closed right now','warn');return}
   if(settings.limit>0){const d=Date.now()-864e5,nm=req.requester.toLowerCase();if(requests.filter(r=>(r.requester||'').toLowerCase()===nm&&r.timestamp>d).length>=settings.limit){sfx.err();toast('Daily limit reached for '+req.requester,'warn');return}}
   try{localStorage.setItem('mr2_name',req.requester)}catch(e){}req.votes=1;requests.unshift(req);votes[req.id]=true;mine.add(req.id);saveMine();popId=req.id;
-  if(DB){const doc={...req,uid:UID};delete doc.votes;dbw(async()=>{await reqDoc(req.id).set(doc);await voteDoc(req.id).set({rid:req.id,uid:UID})})}
-  $('form').reset();pickedImg='';$('dup').classList.remove('show');$('dd').classList.remove('show');
+  const tid=pickedTid;dbw(async()=>{const row={user_id:UID,title:req.title,tmdb_id:tid,requester_name:req.requester,format:req.format,notes:req.notes,status:'Pending',upvotes_count:1};if(EXT)row.poster_url=req.img;const {data}=chk(await sb.from('requests').insert(row).select().single());chk(await sb.from('upvotes').insert({request_id:data.id,user_id:UID}));if(!EXT&&req.img){XL[String(data.id)]={img:req.img};saveX()}await loadAll()});
+  $('form').reset();pickedImg='';pickedTid=null;$('dup').classList.remove('show');$('dd').classList.remove('show');
   sfx.send();burst($('submit'));toast('Request submitted');persist();
   if(settings.webhook){
     try{await fetch(settings.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({allowed_mentions:{parse:[]},content:`🎬 **New Request**\n**${req.title}**\nBy ${req.requester} · ${req.format}`})})}catch(err){}
@@ -552,7 +567,7 @@ document.addEventListener('click',e=>{
   const v=t.closest('[data-vote]');if(v)return toggleVote(v.dataset.vote);
   const n=t.closest('[data-view]');if(n)return setView(n.dataset.view);
   if(t.closest('[data-focus]')){sfx.click();$('f-title').focus();return}
-  const p=t.closest('[data-pick]');if(p){sfx.click();pickedImg=p.dataset.img||'';$('f-title').value=p.dataset.pick;$('dd').classList.remove('show');return}
+  const p=t.closest('[data-pick]');if(p){sfx.click();pickedImg=p.dataset.img||'';pickedTid=+p.dataset.tid||null;$('f-title').value=p.dataset.pick;$('dd').classList.remove('show');return}
   if(!t.closest('#f-title')&&!t.closest('#dd'))$('dd').classList.remove('show');
 });
 document.addEventListener('keydown',e=>{
@@ -569,7 +584,7 @@ $('snd').addEventListener('click',()=>{
 
 /* ---------- admin ---------- */
 function openModal(){$('modal').classList.add('show');$('autherr').classList.remove('show');sfx.open();try{const n=sessionStorage.getItem('mr2_admin');if(n)adminIn(n)}catch(e){}}
-function closeModal(){let o=false;['modal','smodal','dmodal'].forEach(i=>{const m=$(i);if(m.classList.contains('show')){m.classList.remove('show');if(i==='dmodal')$('dbody').innerHTML='';o=true}});if(o)sfx.close()}
+function closeModal(){let o=false;['modal','smodal','dmodal','amodal'].forEach(i=>{const m=$(i);if(m.classList.contains('show')){m.classList.remove('show');if(i==='dmodal')$('dbody').innerHTML='';o=true}});if(o)sfx.close()}
 $('admin-open').addEventListener('click',openModal);
 $('m-close').addEventListener('click',closeModal);
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
@@ -583,9 +598,9 @@ $('a-pass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 let aTab='o',aQ='',aFilter='All';const sel=new Set();
 const QR=['Already available','Coming soon','Not available','Need more info','Added!'];
 const on=k=>k==='open'?settings.open!==false:!!settings[k];
-const upd=(r,p)=>{Object.assign(r,p);if(DB)dbw(()=>reqDoc(r.id).update(p))};
+const upd=(r,p)=>{Object.assign(r,p);dbw(async()=>{const d={},x={};for(const k in p){if(k==='status')d.status=p[k];else if(EXT)d[XC[k]]=p[k];else x[k]=p[k]}if(Object.keys(x).length){XL[r.id]=Object.assign(XL[r.id]||{},x);saveX()}if(Object.keys(d).length)chk(await sb.from('requests').update(d).eq('id',r.id))})};
 function delReq(id){
-  if(DB)dbw(async()=>{await reqDoc(id).delete();for(const v of voteDocs.filter(v=>v.rid===id))await DB.collection('votes').doc(v.id).delete()});
+  dbw(async()=>{chk(await sb.from('upvotes').delete().eq('request_id',id));chk(await sb.from('requests').delete().eq('id',id))});
   requests=requests.filter(x=>x.id!==id);delete votes[id];sel.delete(id);
 }
 function arm(b,label){
@@ -682,7 +697,7 @@ $('t-s').addEventListener('change',e=>{
   else if(t.dataset.imp!==undefined){
     const f=t.files[0];if(!f)return;const rd=new FileReader();
     rd.onload=ev=>{try{const p=JSON.parse(ev.target.result);
-      if(Array.isArray(p.requests)){requests=p.requests;if(DB)p.requests.forEach(r=>{const d={...r};delete d.votes;dbw(()=>reqDoc(r.id).set(d))})}
+      if(Array.isArray(p.requests)){const rows=p.requests.map(r=>({user_id:UID,title:r.title,requester_name:r.requester,format:r.format,notes:r.notes||'',status:r.status||'Pending',upvotes_count:0}));dbw(async()=>{if(!UID)throw new Error('Sign in first');chk(await sb.from('requests').insert(rows));await loadAll()})}
       if(p.settings)settings=p.settings;persist();adminSettings();sfx.ok();toast('Data imported')}catch(err){sfx.err();toast('Invalid JSON file','warn')}};
     rd.readAsText(f);
   }
@@ -703,14 +718,14 @@ function renderSettings(){
     row('Volume','How loud the sounds are',`<input type="range" min="10" max="100" value="${prefs.vol}" data-r="vol">`)+
     row('Theme','Follow your device or force one',seg('theme',[['system','Auto'],['dark','Dark'],['light','Light']]))+
     row('Accent color','Buttons, votes and highlights',`<div class="acc">${Object.keys(ACC).map(k=>`<button class="${prefs.accent===k?'on':''}" data-acc="${k}" style="background:${ACC[k][0]}" aria-label="${k}"></button>`).join('')}</div>`)+
-    (DB?row('Account','Sign in so your votes follow you across devices',`<div class="acc2"><input class="input" id="em" type="email" placeholder="you@email.com"><button class="btn" data-mag>Email me a link</button><button class="btn" data-dis>Discord</button></div>`):'')+
+    row('Account',user?esc(user.email):'Sign in to request and upvote',`<button class="btn" data-acct>${user?'Manage':'Sign in'}</button>`)+
     row('Theme pack','Colors floating behind the glass',seg('pack',[['aurora','Aurora'],['sunset','Sunset'],['midnight','Midnight'],['frost','Frost']]))+
     row('Glass blur','How frosted the glass looks',`<input type="range" min="0" max="40" value="${prefs.blur}" data-r="blur">`)+
     row('Background glow','Brightness of the color behind the glass',`<input type="range" min="0" max="100" value="${prefs.glow}" data-r="glow">`)+
     row('Posters','Show poster art on requests',sw('posters'))+
     row('Compact cards','Fit more requests on screen',sw('compact'))+
     row('Default sort','How the queue is ordered when the page opens',seg('sort',[['votes','Votes'],['new','Newest']]))+
-    row('Reset','Clear requests and votes saved in this browser',`<button class="btn" data-reset>Clear local data</button>`);
+    row('Reset','Clear comments and cached extras saved in this browser',`<button class="btn" data-reset>Clear local data</button>`);
 }
 $('gear').addEventListener('click',()=>{renderSettings();$('smodal').classList.add('show');sfx.open()});
 $('s-close').addEventListener('click',closeModal);
@@ -722,8 +737,8 @@ $('sbody').addEventListener('click',e=>{
   else if(b=t.closest('[data-acc]')){prefs.accent=b.dataset.acc;sfx.click()}
   else if(b=t.closest('[data-reset]')){
     if(!b.dataset.c){b.dataset.c=1;b.textContent='Tap again to confirm';return}
-    ['mr2_requests','mr2_votes'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});
-    if(!DB){requests=[];votes={}}
+    ['mr2_comments','mr2_x'].forEach(k=>{try{localStorage.removeItem(k)}catch(x){}});comments=[];XL={};
+    
     sfx.down();toast('Local data cleared','trash');render();renderSettings();return
   }else return;
   savePrefs();applyPrefs();renderSettings();render();
@@ -732,8 +747,8 @@ $('sbody').addEventListener('input',e=>{const k=e.target.dataset.r;if(k){prefs[k
 $('sbody').addEventListener('change',e=>{if(e.target.dataset.r==='vol')sfx.click()});
 
 /* ---------- extras ---------- */
-let mine=new Set(load('mr2_mine',[])),fmtF='All';
-const saveMine=()=>{try{localStorage.setItem('mr2_mine',JSON.stringify([...mine]))}catch(e){}};
+let mine=new Set(),fmtF='All';
+const saveMine=()=>{};
 const tagChips=r=>(Date.now()-r.timestamp<864e5?'<span class="chip nw">New</span>':'')+(r.votes>=5?'<span class="chip hot">Hot</span>':'')+(mine.has(r.id)?'<span class="chip">Yours</span>':'');
 $('fmtf').addEventListener('change',e=>{fmtF=e.target.value;sfx.click();renderQueue()});
 document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card,.row,.panel,.st,.pill');if(c){const b=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-b.left)+'px');c.style.setProperty('--my',(e.clientY-b.top)+'px')}});
@@ -756,7 +771,7 @@ async function openDetail(type,id){
     const d=await tj(`/${type}/${+id}?append_to_response=videos,credits`),t=d.title||d.name,y=yr(d),rt=d.runtime||(d.episode_run_time||[])[0];
     const vs=(d.videos||{}).results||[],vid=vs.find(v=>v.site==='YouTube'&&v.type==='Trailer')||vs.find(v=>v.site==='YouTube');
     const cast=((d.credits||{}).cast||[]).slice(0,5).map(c=>esc(c.name)).join(', '),img=d.poster_path?IMG+'w185'+d.poster_path:'';
-    $('dbody').innerHTML=`<div class="bd" ${d.backdrop_path?`style="background-image:url(${IMG}w780${d.backdrop_path})"`:''}></div><div class="dbody">${d.poster_path?`<img src="${IMG}w342${d.poster_path}" alt="">`:''}<div><h2>${esc(t)}</h2><div class="meta"><span class="chip">${type==='tv'?'TV':'Movie'}</span>${y?`<span>${y}</span>`:''}${rt?`<span>${rt} min</span>`:''}${d.vote_average?`<span>★ ${d.vote_average.toFixed(1)}</span>`:''}${(d.genres||[]).slice(0,3).map(g=>`<span class="chip">${esc(g.name)}</span>`).join('')}</div><p>${esc(d.overview||'No synopsis available yet.')}</p>${cast?`<p class="hint">Cast: ${cast}</p>`:''}<div class="dact"><button class="btn pri" data-req="${esc(y?t+' ('+y+')':t)}" data-img="${esc(img)}">${ic('send',14)}Request this</button>${vid?`<button class="btn" data-trailer="${esc(vid.key)}">${ic('film',14)}Watch trailer</button>`:''}</div></div></div><div id="trs"></div>`;
+    $('dbody').innerHTML=`<div class="bd" ${d.backdrop_path?`style="background-image:url(${IMG}w780${d.backdrop_path})"`:''}></div><div class="dbody">${d.poster_path?`<img src="${IMG}w342${d.poster_path}" alt="">`:''}<div><h2>${esc(t)}</h2><div class="meta"><span class="chip">${type==='tv'?'TV':'Movie'}</span>${y?`<span>${y}</span>`:''}${rt?`<span>${rt} min</span>`:''}${d.vote_average?`<span>★ ${d.vote_average.toFixed(1)}</span>`:''}${(d.genres||[]).slice(0,3).map(g=>`<span class="chip">${esc(g.name)}</span>`).join('')}</div><p>${esc(d.overview||'No synopsis available yet.')}</p>${cast?`<p class="hint">Cast: ${cast}</p>`:''}<div class="dact"><button class="btn pri" data-req="${esc(y?t+' ('+y+')':t)}" data-img="${esc(img)}" data-tid="${+d.id}">${ic('send',14)}Request this</button>${vid?`<button class="btn" data-trailer="${esc(vid.key)}">${ic('film',14)}Watch trailer</button>`:''}</div></div></div><div id="trs"></div>`;
   }catch(e){$('dbody').innerHTML='<div class="hint" style="padding:24px">Could not load details. Close and try again.</div>'}
 }
 async function detailByTitle(t){try{const j=await tj('/search/multi?query='+encodeURIComponent(t.replace(/\s*\(\d{4}\)\s*$/,'')));const h=j.results.find(i=>i.media_type==='movie'||i.media_type==='tv');if(h)openDetail(h.media_type,h.id);else toast('No details found','warn')}catch(e){toast('Could not load details','warn')}}
@@ -765,53 +780,62 @@ document.addEventListener('click',e=>{
   if(b=t.closest('[data-d]')){const[a,i]=b.dataset.d.split(':');sfx.click();openDetail(a==='tv'?'tv':'movie',i)}
   else if(b=t.closest('.poster[data-t]')){sfx.click();detailByTitle(b.dataset.t)}
   else if(b=t.closest('[data-trailer]')){const k=b.dataset.trailer;if(/^[\w-]{6,20}$/.test(k)){$('trs').innerHTML=`<div class="tr"><iframe src="https://www.youtube-nocookie.com/embed/${k}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Trailer"></iframe></div>`;sfx.click()}}
-  else if(b=t.closest('[data-req]')){const v=b.dataset.req;closeModal();$('f-title').value=v;pickedImg=/^https:\/\//.test(b.dataset.img||'')?b.dataset.img:'';const n=v.toLowerCase().replace(/\s*\(\d{4}\)$/,'');$('dup').classList.toggle('show',requests.some(r=>r.title.toLowerCase().includes(n)));setView('requests');$('f-name').focus();toast('Added to your request form','film')}
+  else if(b=t.closest('[data-req]')){const v=b.dataset.req;closeModal();$('f-title').value=v;pickedImg=/^https:\/\//.test(b.dataset.img||'')?b.dataset.img:'';pickedTid=+b.dataset.tid||null;const n=v.toLowerCase().replace(/\s*\(\d{4}\)$/,'');$('dup').classList.toggle('show',requests.some(r=>r.title.toLowerCase().includes(n)));setView('requests');$('f-name').focus();toast('Added to your request form','film')}
 });
 $('d-close').addEventListener('click',closeModal);$('dmodal').addEventListener('click',e=>{if(e.target===$('dmodal'))closeModal()});
 
-/* ---------- round 3: supabase, comments, feed, admin stats ---------- */
-const SUPA={url:'',key:''}; /* paste your Supabase Project URL and anon public key here */
-async function supaInit(){
-  if(!/^https:\/\//.test(SUPA.url)||!SUPA.key||!window.supabase)return{};
-  const sb=window.sb=supabase.createClient(SUPA.url,SUPA.key);
-  let {data:{session}}=await sb.auth.getSession();
-  if(!session){const r=await sb.auth.signInAnonymously();session=r.data&&r.data.session}
-  if(!session)return{};
-  const recent=new Set(),maps={};
-  const snap=(c,type,id)=>({docs:Object.entries(maps[c]).map(([i,d])=>({id:i,data:()=>d})),docChanges:()=>id?[{type,doc:{id,data:()=>maps[c][id]||{},metadata:{hasPendingWrites:recent.has(id)}}}]:[]});
-  const chk=r=>{if(r.error)throw r.error};
-  const db={collection:c=>({
-    doc:id=>({
-      set:async d=>{recent.add(id);chk(await sb.from('docs').upsert({col:c,id,data:d}))},
-      update:async p=>{const r=await sb.from('docs').select('data').eq('col',c).eq('id',id).single();chk(r);chk(await sb.from('docs').upsert({col:c,id,data:{...r.data.data,...p}}))},
-      delete:async()=>chk(await sb.from('docs').delete().eq('col',c).eq('id',id))
-    }),
-    onSnapshot:async cb=>{
-      maps[c]={};
-      const {data}=await sb.from('docs').select('id,data').eq('col',c);
-      (data||[]).forEach(r=>maps[c][r.id]=r.data);cb(snap(c));
-      sb.channel('d-'+c).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'col=eq.'+c},p=>{
-        const id=(p.new&&p.new.id)||p.old.id;
-        if(p.eventType==='DELETE')delete maps[c][id];else maps[c][id]=p.new.data;
-        cb(snap(c,p.eventType==='INSERT'?'added':'modified',id));
-      }).subscribe();
-    }
-  })};
-  return{db,id:session.user.id};
+/* ---------- supabase: auth + requests + upvotes ---------- */
+const SB_URL='https://fcjaquqhgtzojgdhkgoa.supabase.co',SB_KEY='sb_publishable_pJwT5sB0Ma5m4-4zA4mDFw_MvSKKIoM';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+let user=null,EXT=null,XL=load('mr2_x',{}),pickedTid=null,seenIds=null,amode='in';
+const saveX=()=>{try{localStorage.setItem('mr2_x',JSON.stringify(XL))}catch(e){}};
+const XC={img:'poster_url',url:'download_url',adminReply:'admin_reply',pinned:'pinned'};
+const fromRow=r=>{const id=String(r.id),x=EXT?{}:(XL[id]||{});return{id,uid:r.user_id,tmdb:r.tmdb_id,title:r.title,requester:r.requester_name||'Guest',format:r.format,notes:r.notes||'',status:r.status||'Pending',votes:r.upvotes_count||0,timestamp:new Date(r.created_at).getTime(),img:(EXT?r.poster_url:x.img)||'',url:(EXT?r.download_url:x.url)||'',adminReply:(EXT?r.admin_reply:x.adminReply)||'',pinned:!!(EXT?r.pinned:x.pinned)}};
+async function loadAll(){
+  if(!sb)return;
+  try{
+    if(EXT===null)EXT=!(await sb.from('requests').select('poster_url,download_url,admin_reply,pinned').limit(1)).error;
+    const [q,up]=await Promise.all([sb.from('requests').select('*').order('created_at',{ascending:false}),sb.from('upvotes').select('request_id,user_id')]);
+    if(q.error)throw q.error;
+    const c={};votes={};
+    if(!up.error)up.data.forEach(v=>{const k=String(v.request_id);c[k]=(c[k]||0)+1;if(UID&&v.user_id===UID)votes[k]=true});
+    requests=q.data.map(fromRow);
+    if(!up.error)requests.forEach(r=>{r.votes=c[r.id]||0});
+    mine=new Set(UID?requests.filter(r=>r.uid===UID).map(r=>r.id):[]);
+    if(seenIds)requests.filter(r=>!seenIds.has(r.id)&&r.uid!==UID).slice(0,1).forEach(r=>{toast('New request: '+r.title,'film');sfx.ok()});
+    seenIds=new Set(requests.map(r=>r.id));DB=true;render();
+  }catch(e){DB=false;render()}
 }
-$('sbody').addEventListener('click',async e=>{
-  const t=e.target;
-  if(t.closest('[data-mag]')){const em=$('em').value.trim();if(!em)return toast('Enter your email first','warn');const {error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href}});toast(error?'Could not send the link':'Check your email for the sign-in link',error?'warn':'check')}
-  if(t.closest('[data-dis]'))sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.href}});
+function authUI(){
+  const n=user&&((user.user_metadata||{}).name||user.email);
+  $('acct-t').textContent=n?n.split('@')[0].slice(0,14):'Sign in';
+  $('aform').style.display=$('atabs').style.display=user?'none':'';$('aout').style.display=user?'block':'none';
+  if(user){$('aout-t').textContent=user.email;if(!$('f-name').value)$('f-name').value=(user.user_metadata||{}).name||''}
+}
+function openAuth(){if(!sb){toast('Supabase failed to load','warn');return}authUI();$('amodal').classList.add('show');sfx.open()}
+$('acct').addEventListener('click',openAuth);
+$('a-close').addEventListener('click',closeModal);
+$('amodal').addEventListener('click',e=>{if(e.target===$('amodal'))closeModal()});
+$('atabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;amode=b.dataset.am;sfx.click();[...$('atabs').children].forEach(x=>x.classList.toggle('on',x===b));$('au-nf').style.display=amode==='up'?'':'none';$('au-go').textContent=amode==='up'?'Create account':'Sign In';$('au-pw').autocomplete=amode==='up'?'new-password':'current-password'});
+$('aform').addEventListener('submit',async e=>{
+  e.preventDefault();const er=$('au-err'),b=$('au-go'),em=$('au-em').value.trim(),pw=$('au-pw').value;er.classList.remove('show');b.disabled=true;
+  try{
+    const r=amode==='up'?await sb.auth.signUp({email:em,password:pw,options:{data:{name:$('au-name').value.trim()}}}):await sb.auth.signInWithPassword({email:em,password:pw});
+    if(r.error)throw r.error;
+    closeModal();$('au-pw').value='';
+    if(r.data.session){sfx.up();toast('Signed in')}else toast('Check your email to confirm your account','check');
+  }catch(x){sfx.err();er.textContent=x.message||'Something went wrong';void er.offsetWidth;er.classList.add('show')}
+  b.disabled=false;
 });
+$('au-out').addEventListener('click',async()=>{await sb.auth.signOut();closeModal();toast('Logged out')});
+$('sbody').addEventListener('click',e=>{if(e.target.closest('[data-acct]')){closeModal();openAuth()}});
 let comments=load('mr2_comments',[]),openC=null;
 try{$('f-name').value=localStorage.getItem('mr2_name')||''}catch(e){}
 const cmts=id=>comments.filter(c=>c.rid===id).sort((a,b)=>a.ts-b.ts);
 const drawer=r=>`<div class="cmts">${cmts(r.id).map(c=>`<div class="cm"><b>${esc(c.name)}</b> ${esc(c.text)}<small>${ago(c.ts)}</small></div>`).join('')}<form class="cmf" data-cf="${r.id}"><input class="input" placeholder="Add a comment…" maxlength="300" required><button class="btn pri sq" aria-label="Post comment">${ic('send',14)}</button></form></div>`;
 function addComment(rid,text){
   const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),rid,name:$('f-name').value.trim()||'Guest',text,ts:Date.now(),uid:UID||'local'};
-  if(DB)dbw(()=>DB.collection('comments').doc(c.id).set(c));
-  else{comments.push(c);try{localStorage.setItem('mr2_comments',JSON.stringify(comments))}catch(e){}render()}
+  {comments.push(c);try{localStorage.setItem('mr2_comments',JSON.stringify(comments))}catch(e){}render()}
   sfx.ok();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(b){openC=openC===b.dataset.cm?null:b.dataset.cm;sfx.click();renderQueue()}});
@@ -849,7 +873,7 @@ async function suggest(q){
     const j=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
     const s=await j('https://api.themoviedb.org/3/search/multi?api_key='+TMDB_KEY+'&query='+encodeURIComponent(q));
     const hits=(s.results||[]).filter(i=>i.media_type==='movie'||i.media_type==='tv');
-    const norm=(i,t,match)=>({title:i.title||i.name,year:(i.release_date||i.first_air_date||'').slice(0,4),type:t==='movie'?'Movie':'TV',match,img:i.poster_path?TMDB_IMG+i.poster_path:''});
+    const norm=(i,t,match)=>({id:i.id,title:i.title||i.name,year:(i.release_date||i.first_air_date||'').slice(0,4),type:t==='movie'?'Movie':'TV',match,img:i.poster_path?TMDB_IMG+i.poster_path:''});
     const matches=hits.slice(0,3).map(i=>norm(i,i.media_type,true));
     let similar=[];
     if(hits[0]){
@@ -867,20 +891,14 @@ async function suggest(q){
 }
 applyPrefs();$('sort').value=prefs.sort;hydrate();sndIcon();render();setView(location.hash.slice(1),true);
 (async()=>{
-  try{
-    const {db,id}=await supaInit();
-    if(!db||!id)return;
-    DB=db;UID=id;requests=[];votes={};
-    let first=true;
-    const sync=()=>{const c={};voteDocs.forEach(v=>{c[v.rid]=(c[v.rid]||0)+1});votes={};voteDocs.forEach(v=>{if(v.uid===UID)votes[v.rid]=true});requests.forEach(r=>{r.votes=c[r.id]||0});render()};
-    DB.collection('comments').onSnapshot(s=>{comments=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{});
-    DB.collection('votes').onSnapshot(s=>{voteDocs=s.docs.map(d=>({...d.data(),id:d.id}));sync()},()=>{});
-    DB.collection('requests').onSnapshot(s=>{
-      if(!first)s.docChanges().forEach(c=>{if(c.type==='added'&&!c.doc.metadata.hasPendingWrites){toast('New request: '+c.doc.data().title,'film');sfx.ok()}});
-      first=false;
-      requests=s.docs.map(d=>({...d.data(),id:d.id,votes:0}));sync();
-    },()=>{});
-  }catch(e){}
+  if(!sb){toast('Supabase failed to load','warn');return}
+  const {data}=await sb.auth.getSession();user=data.session?data.session.user:null;UID=user?user.id:null;authUI();
+  await loadAll();
+  sb.auth.onAuthStateChange((_e,ss)=>{const u=ss?ss.user:null;if((u?u.id:null)===UID)return;user=u;UID=u?u.id:null;authUI();loadAll()});
+  let rt;const soon=()=>{clearTimeout(rt);rt=setTimeout(loadAll,300)};
+  sb.channel('lumen').on('postgres_changes',{event:'*',schema:'public',table:'requests'},soon).on('postgres_changes',{event:'*',schema:'public',table:'upvotes'},soon).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadAll()});
+  setInterval(()=>{if(!document.hidden)loadAll()},30000);
 })();
 /* opening menu: shows once per visit, click the logo to reopen */
 (()=>{const s=$('splash');if(!s)return;
