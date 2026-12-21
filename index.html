@@ -264,6 +264,7 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
 @keyframes spLd{from{transform:scaleX(0)}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div id="splash" aria-hidden="true">
@@ -377,6 +378,9 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
     <div class="field"><label class="label" for="au-em">Email</label><input class="input" id="au-em" type="email" required autocomplete="email" placeholder="you@email.com"></div>
     <div class="field"><label class="label" for="au-pw">Password</label><input class="input" id="au-pw" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
     <button class="btn pri full" id="au-go" type="submit">Sign In</button>
+    <div class="hint" style="text-align:center;margin:14px 0 10px">or continue with</div>
+    <div style="display:flex;gap:8px"><button type="button" class="btn full" data-oauth="google">Google</button><button type="button" class="btn full" data-oauth="facebook">Facebook</button></div>
+    <button type="button" class="btn full" id="au-guest" style="margin-top:8px">Continue as guest</button>
     <p class="hint">Sign in to submit requests and upvote. Browsing the queue is open to everyone.</p>
   </form>
   <div class="mb" id="aout" style="display:none"><p class="hint" style="margin:0 0 14px">Signed in as <b id="aout-t"></b></p><button class="btn full" id="au-out">Log out</button></div>
@@ -718,7 +722,7 @@ function renderSettings(){
     row('Volume','How loud the sounds are',`<input type="range" min="10" max="100" value="${prefs.vol}" data-r="vol">`)+
     row('Theme','Follow your device or force one',seg('theme',[['system','Auto'],['dark','Dark'],['light','Light']]))+
     row('Accent color','Buttons, votes and highlights',`<div class="acc">${Object.keys(ACC).map(k=>`<button class="${prefs.accent===k?'on':''}" data-acc="${k}" style="background:${ACC[k][0]}" aria-label="${k}"></button>`).join('')}</div>`)+
-    row('Account',user?esc(user.email):'Sign in to request and upvote',`<button class="btn" data-acct>${user?'Manage':'Sign in'}</button>`)+
+    row('Account',user?esc(user.email||'Guest'):'Sign in to request and upvote',`<button class="btn" data-acct>${user?'Manage':'Sign in'}</button>`)+
     row('Theme pack','Colors floating behind the glass',seg('pack',[['aurora','Aurora'],['sunset','Sunset'],['midnight','Midnight'],['frost','Frost']]))+
     row('Glass blur','How frosted the glass looks',`<input type="range" min="0" max="40" value="${prefs.blur}" data-r="blur">`)+
     row('Background glow','Brightness of the color behind the glass',`<input type="range" min="0" max="100" value="${prefs.glow}" data-r="glow">`)+
@@ -807,12 +811,22 @@ async function loadAll(){
   }catch(e){DB=false;render()}
 }
 function authUI(){
-  const n=user&&((user.user_metadata||{}).name||user.email);
-  $('acct-t').textContent=n?n.split('@')[0].slice(0,14):'Sign in';
-  $('aform').style.display=$('atabs').style.display=user?'none':'';$('aout').style.display=user?'block':'none';
-  if(user){$('aout-t').textContent=user.email;if(!$('f-name').value)$('f-name').value=(user.user_metadata||{}).name||''}
+  const g=user&&user.is_anonymous,n=user&&!g&&((user.user_metadata||{}).name||user.email);
+  $('acct-t').textContent=g?'Guest':n?n.split('@')[0].slice(0,14):'Sign in';
+  $('aform').style.display=$('atabs').style.display=user&&!g?'none':'';$('aout').style.display=user?'block':'none';
+  $('au-guest').style.display=user?'none':'';
+  if(user){$('aout-t').textContent=g?'a guest. Sign in above to keep your requests on every device.':user.email;if(!g&&!$('f-name').value)$('f-name').value=(user.user_metadata||{}).name||''}
 }
 function openAuth(){if(!sb){toast('Supabase failed to load','warn');return}authUI();$('amodal').classList.add('show');sfx.open()}
+const GOOGLE_CLIENT_ID=171518715128-msd9jp98eku2msijn2fobmva7jn2ik6q.apps.googleusercontent.com''; /* paste your Google OAuth Web client ID here to enable the "Continue as ..." popup */
+function gInit(){
+  if(!GOOGLE_CLIENT_ID||!window.google||!sb||user)return;
+  google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,use_fed_cm_for_prompt:true,callback:async r=>{const {error}=await sb.auth.signInWithIdToken({provider:'google',token:r.credential});if(error){sfx.err();toast('Google sign-in failed: '+error.message,'warn')}else{closeModal();sfx.up();toast('Signed in')}}});
+  google.accounts.id.prompt();
+}
+let authShown=false,ready=false;
+function promptAuth(){if(!ready||user||authShown)return;authShown=true;setTimeout(openAuth,350)}
+$('au-guest').addEventListener('click',async()=>{sfx.click();const {error}=await sb.auth.signInAnonymously();if(error){sfx.err();toast('Guest mode is off: '+error.message,'warn')}else{closeModal();toast('Continuing as guest')}});
 $('acct').addEventListener('click',openAuth);
 $('a-close').addEventListener('click',closeModal);
 $('amodal').addEventListener('click',e=>{if(e.target===$('amodal'))closeModal()});
@@ -827,6 +841,7 @@ $('aform').addEventListener('submit',async e=>{
   }catch(x){sfx.err();er.textContent=x.message||'Something went wrong';void er.offsetWidth;er.classList.add('show')}
   b.disabled=false;
 });
+$('aform').addEventListener('click',async e=>{const o=e.target.closest('[data-oauth]');if(!o)return;sfx.click();const {error}=await sb.auth.signInWithOAuth({provider:o.dataset.oauth,options:{redirectTo:location.href.split('#')[0]}});if(error){sfx.err();toast('Could not start sign-in: '+error.message,'warn')}});
 $('au-out').addEventListener('click',async()=>{await sb.auth.signOut();closeModal();toast('Logged out')});
 $('sbody').addEventListener('click',e=>{if(e.target.closest('[data-acct]')){closeModal();openAuth()}});
 let comments=load('mr2_comments',[]),openC=null;
@@ -894,6 +909,8 @@ applyPrefs();$('sort').value=prefs.sort;hydrate();sndIcon();render();setView(loc
   if(!sb){toast('Supabase failed to load','warn');return}
   const {data}=await sb.auth.getSession();user=data.session?data.session.user:null;UID=user?user.id:null;authUI();
   await loadAll();
+  ready=true;if($('splash').classList.contains('out'))promptAuth();
+  if(document.readyState==='complete')gInit();else addEventListener('load',gInit);
   sb.auth.onAuthStateChange((_e,ss)=>{const u=ss?ss.user:null;if((u?u.id:null)===UID)return;user=u;UID=u?u.id:null;authUI();loadAll()});
   let rt;const soon=()=>{clearTimeout(rt);rt=setTimeout(loadAll,300)};
   sb.channel('lumen').on('postgres_changes',{event:'*',schema:'public',table:'requests'},soon).on('postgres_changes',{event:'*',schema:'public',table:'upvotes'},soon).subscribe();
@@ -904,7 +921,7 @@ applyPrefs();$('sort').value=prefs.sort;hydrate();sndIcon();render();setView(loc
 (()=>{const s=$('splash');if(!s)return;
   const foc=()=>{const b=s.querySelector('.mb2');if(b)b.focus({preventScroll:true})};
   const cnt=()=>{const c=requests.filter(r=>r.status==='Pending').length;$('sp-n').textContent=c?c+' request'+(c===1?'':'s')+' waiting':'Be the first to request something'};
-  const hide=()=>{s.classList.add('out');s.setAttribute('inert','')};
+  const hide=()=>{s.classList.add('out');s.setAttribute('inert','');promptAuth()};
   const show=()=>{cnt();s.removeAttribute('inert');s.classList.remove('out');foc()};
   let seen=false;try{seen=sessionStorage.getItem('lm_splash')||location.hash.length>1}catch(e){}
   if(seen)hide();else{try{sessionStorage.setItem('lm_splash','1')}catch(e){}cnt();setTimeout(cnt,1500);setTimeout(foc,900)}
