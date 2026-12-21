@@ -328,7 +328,7 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
     <div>
       <div class="tools">
         <input class="input search" id="q" placeholder="Search the queue…  ( / )">
-        <div class="seg" id="filters"><button class="on">All</button><button>Pending</button><button>In Progress</button><button>Completed</button><button>Mine</button></div>
+        <div class="seg" id="filters"><button class="on">All</button><button>Pending</button><button>In Progress</button><button>Completed</button><button>Declined</button><button>Mine</button></div>
         <select class="select" id="fmtf" style="width:auto"><option value="All">Any format</option><option>1080p</option><option>4K</option><option>720p</option><option>Audio</option><option>Any</option></select>
         <select class="select" id="sort" style="width:auto"><option value="votes">Most upvoted</option><option value="new">Newest</option></select>
       </div>
@@ -379,7 +379,7 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
     <div class="field"><label class="label" for="au-pw">Password</label><input class="input" id="au-pw" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters"></div>
     <button class="btn pri full" id="au-go" type="submit">Sign In</button>
     <div class="hint" style="text-align:center;margin:14px 0 10px">or continue with</div>
-    <div style="display:flex;gap:8px"><button type="button" class="btn full" data-oauth="google">Google</button><button type="button" class="btn full" data-oauth="facebook">Facebook</button></div>
+    <div style="display:flex;gap:8px"><button type="button" class="btn full" data-oauth="google">Google</button></div>
     <button type="button" class="btn full" id="au-guest" style="margin-top:8px">Continue as guest</button>
     <p class="hint">Sign in to submit requests and upvote. Browsing the queue is open to everyone.</p>
   </form>
@@ -448,6 +448,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||'');
 const STATUS=['Pending','In Progress','Completed','Declined'];
+const normStatus=v=>{const t=String(v||'').toLowerCase().replace(/[_-]+/g,' ').trim();if(!t)return'Pending';const h=STATUS.find(x=>x.toLowerCase()===t);if(h)return h;
+  if(/progress|process|download|approv|start|work/.test(t))return'In Progress';if(/complet|done|avail|added|finish/.test(t))return'Completed';if(/declin|reject|denied|cancel|refus/.test(t))return'Declined';return'Pending'};
 const badge=r=>`<span class="badge b${Math.max(0,STATUS.indexOf(r.status))}">${esc(r.status)}</span>`;
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
 function persist(){
@@ -455,7 +457,8 @@ function persist(){
   render();
 }
 const chk=r=>{if(r.error)throw r.error;return r};
-async function dbw(fn){try{await fn()}catch(e){sfx.err();toast('Could not save: '+(e.message||'check your connection'),'warn');loadAll()}}
+let inflight=0;
+async function dbw(fn){inflight++;try{await fn()}catch(e){sfx.err();const m=(e&&e.message)||'';toast(m==='PERM'||/row-level security|permission denied/i.test(m)?'The server refused this change. Admins: Settings → Database':'Could not save: '+(m||'check your connection'),'warn')}inflight--;if(!inflight)loadAll(true)}
 let tt;
 function toast(msg,icon='check'){$('toast-i').innerHTML=ic(icon,16);$('toast-t').textContent=msg;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2200)}
 function burst(el){
@@ -513,7 +516,8 @@ function applySite(){
   const b=$('banner'),t=(settings.banner||'').trim();b.hidden=!t;b.textContent=t;
   const open=settings.open!==false;$('closed').hidden=open;$('submit').disabled=!open;
 }
-function render(){applySite();pill();renderQueue();renderTop();renderFeed();popId=null}
+function adminRefresh(){const m=$('modal');if(!m.classList.contains('show')||$('dash').style.display!=='flex')return;const a=document.activeElement;if(m.contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;if(aTab==='o')adminOverview();else if(aTab==='q')adminList()}
+function render(){applySite();pill();renderQueue();renderTop();renderFeed();popId=null;adminRefresh()}
 
 /* ---------- voting ---------- */
 function toggleVote(id){
@@ -551,7 +555,7 @@ $('form').addEventListener('submit',async e=>{
   if(settings.open===false){sfx.err();toast('Requests are closed right now','warn');return}
   if(settings.limit>0){const d=Date.now()-864e5,nm=req.requester.toLowerCase();if(requests.filter(r=>(r.requester||'').toLowerCase()===nm&&r.timestamp>d).length>=settings.limit){sfx.err();toast('Daily limit reached for '+req.requester,'warn');return}}
   try{localStorage.setItem('mr2_name',req.requester)}catch(e){}req.votes=1;requests.unshift(req);votes[req.id]=true;mine.add(req.id);saveMine();popId=req.id;
-  const tid=pickedTid;dbw(async()=>{const row={user_id:UID,title:req.title,tmdb_id:tid,requester_name:req.requester,format:req.format,notes:req.notes,status:'Pending',upvotes_count:1};if(EXT)row.poster_url=req.img;const {data}=chk(await sb.from('requests').insert(row).select().single());chk(await sb.from('upvotes').insert({request_id:data.id,user_id:UID}));if(!EXT&&req.img){XL[String(data.id)]={img:req.img};saveX()}await loadAll()});
+  const tid=pickedTid;dbw(async()=>{const row={user_id:UID,title:req.title,tmdb_id:tid,requester_name:req.requester,format:req.format,notes:req.notes,status:'Pending',upvotes_count:1};if(EXT)row.poster_url=req.img;const {data}=chk(await sb.from('requests').insert(row).select().single());chk(await sb.from('upvotes').insert({request_id:data.id,user_id:UID}));if(!EXT&&req.img){XL[String(data.id)]={img:req.img};saveX()}await loadAll(true)});
   $('form').reset();pickedImg='';pickedTid=null;$('dup').classList.remove('show');$('dd').classList.remove('show');
   sfx.send();burst($('submit'));toast('Request submitted');persist();
   if(settings.webhook){
@@ -592,19 +596,33 @@ function closeModal(){let o=false;['modal','smodal','dmodal','amodal'].forEach(i
 $('admin-open').addEventListener('click',openModal);
 $('m-close').addEventListener('click',closeModal);
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+let fails=0,lockUntil=0;
 async function login(){
+  if(Date.now()<lockUntil){sfx.err();toast('Too many tries. Wait a moment.','warn');return}
   if(await adminOK($('a-user').value.trim(),$('a-pass').value)){
     sfx.up();adminIn($('a-user').value.trim());
-  }else{sfx.err();const e=$('autherr');e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
+  }else{if(++fails>=5){fails=0;lockUntil=Date.now()+30000;toast('Too many tries. Locked for 30s','warn')}sfx.err();const e=$('autherr');e.classList.remove('show');void e.offsetWidth;e.classList.add('show')}
 }
 $('login').addEventListener('click',login);
 $('a-pass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 let aTab='o',aQ='',aFilter='All';const sel=new Set();
 const QR=['Already available','Coming soon','Not available','Need more info','Added!'];
 const on=k=>k==='open'?settings.open!==false:!!settings[k];
-const upd=(r,p)=>{Object.assign(r,p);dbw(async()=>{const d={},x={};for(const k in p){if(k==='status')d.status=p[k];else if(EXT)d[XC[k]]=p[k];else x[k]=p[k]}if(Object.keys(x).length){XL[r.id]=Object.assign(XL[r.id]||{},x);saveX()}if(Object.keys(d).length)chk(await sb.from('requests').update(d).eq('id',r.id))})};
+const upd=(r,p)=>updMany([r],p);
+const selReqs=()=>[...sel].map(id=>requests.find(q=>q.id===id)).filter(Boolean);
+function updMany(list,p){
+  if(!list.length)return;list.forEach(r=>Object.assign(r,p));
+  dbw(async()=>{const d={},x={};for(const k in p){if(k==='status')d.status=p[k];else if(EXT)d[XC[k]]=p[k];else x[k]=p[k]}
+    if(Object.keys(x).length){list.forEach(r=>{XL[r.id]=Object.assign(XL[r.id]||{},x)});saveX();if(!warnedX){warnedX=true;toast('Saved on this device only. Run the database setup to share it.','warn')}}
+    if(Object.keys(d).length){const ids=list.map(r=>r.id),{data,error}=await sb.from('requests').update(d).in('id',ids).select('id');if(error)throw error;if(!data||data.length<ids.length)throw new Error('PERM')}})}
+function saveSettings(){
+  const pub=Object.assign({},settings);delete pub.webhook;
+  if(SS)dbw(async()=>{const {data,error}=await sb.from('site_settings').upsert({id:1,data:pub}).select('id');if(error)throw error;if(!data||!data.length)throw new Error('PERM')});
+  else if(!warnedS){warnedS=true;toast('Settings saved on this device only. Run the database setup.','warn')}
+  persist();
+}
 function delReq(id){
-  dbw(async()=>{chk(await sb.from('upvotes').delete().eq('request_id',id));chk(await sb.from('requests').delete().eq('id',id))});
+  dbw(async()=>{chk(await sb.from('upvotes').delete().eq('request_id',id));if(CM)await sb.from('comments').delete().eq('request_id',String(id));const {data,error}=await sb.from('requests').delete().eq('id',id).select('id');if(error)throw error;if(!data||!data.length)throw new Error('PERM')});
   requests=requests.filter(x=>x.id!==id);delete votes[id];sel.delete(id);
 }
 function arm(b,label){
@@ -612,8 +630,9 @@ function arm(b,label){
   const old=b.innerHTML;b.classList.add('arm');if(label)b.textContent=label;sfx.click();
   setTimeout(()=>{b.classList.remove('arm');if(label)b.innerHTML=old},2500);return false;
 }
+function whoUpd(n){admN=n||admN;$('who').textContent='Signed in as '+admN+(AD?' · server access ✓':' · no server access ✗ (Settings → Database)')}
 function adminIn(n){
-  $('auth').style.display='none';$('dash').style.display='flex';$('who').textContent='Signed in as '+n;
+  $('auth').style.display='none';$('dash').style.display='flex';whoUpd(n);
   try{sessionStorage.setItem('mr2_admin',n)}catch(e){}adminTab(aTab);
 }
 function adminTab(t){
@@ -629,13 +648,16 @@ function adminOverview(){
   const c=s=>requests.filter(r=>r.status===s).length,tv=requests.reduce((a,r)=>a+r.votes,0);
   const top=[...requests].sort((a,b)=>b.votes-a.votes)[0];
   const st=(n,l,k)=>`<div class="st ${k||''}"><b>${n}</b><span>${l}</span></div>`;
-  $('t-o').innerHTML=`<div class="stats">${st(requests.length,'Total')}${st(c('Pending'),'Pending','am')}${st(c('In Progress'),'In progress','bl')}${st(c('Completed'),'Completed','gr')}${st(c('Declined'),'Declined','rd')}${st(tv,'Total votes')}${st(requests.length?Math.round(c('Completed')/requests.length*100)+'%':'0%','Done rate')}</div>`+adminChart()+
+  $('t-o').innerHTML=`<div class="stats">${st(requests.length,'Total')}${st(c('Pending'),'Pending','am')}${st(c('In Progress'),'In progress','bl')}${st(c('Completed'),'Completed','gr')}${st(c('Declined'),'Declined','rd')}${st(tv,'Total votes')}${st(requests.length?Math.round(c('Completed')/requests.length*100)+'%':'0%','Done rate')}</div>`+adminChart()+attn()+
     (top?`<div class="ai"><div class="t"><span>Most wanted</span><span class="chip">${top.votes} votes</span></div><div>${esc(top.title)}</div></div>`:empty('inbox','No requests yet.'))+
     `<div class="ai"><div class="t"><span>Quick actions</span></div><div class="r"><button class="btn" data-qa="start">Start all pending</button><button class="btn" data-qa="clear">Remove completed</button><button class="btn" data-qa="csv">Export CSV</button></div></div>`;
 }
+function attn(){const all=requests.filter(r=>r.status==='Pending'),l=[...all].sort((a,b)=>b.votes-a.votes).slice(0,5);
+  return l.length?`<div class="ai"><div class="t"><span>Needs attention</span><span class="chip">${l.length} of ${all.length} pending</span></div>${l.map(r=>`<div class="r" data-id="${esc(r.id)}" style="align-items:center;margin-top:8px"><span style="flex:1 1 100%">${esc(r.title)} <small class="hint">· ${r.votes} votes</small></span><button class="btn" data-qs="In Progress">Start</button><button class="btn" data-qs="Completed">Done</button><button class="btn" data-qs="Declined">Decline</button></div>`).join('')}</div>`:''}
 $('t-o').addEventListener('click',e=>{
+  const qs=e.target.closest('[data-qs]');if(qs){const r=requests.find(x=>x.id===qs.closest('[data-id]').dataset.id);if(r){upd(r,{status:qs.dataset.qs});sfx.ok();persist();adminOverview();toast(r.title+' → '+qs.dataset.qs)}return}
   const b=e.target.closest('[data-qa]');if(!b)return;if(b.dataset.qa==='csv')return exportCSV();
-  if(b.dataset.qa==='start'){requests.filter(r=>r.status==='Pending').forEach(r=>upd(r,{status:'In Progress'}));sfx.up();persist();adminOverview();toast('All pending requests started')}
+  if(b.dataset.qa==='start'){updMany(requests.filter(r=>r.status==='Pending'),{status:'In Progress'});sfx.up();persist();adminOverview();toast('All pending requests started')}
   else{if(!arm(b,'Tap again to confirm'))return;requests.filter(r=>r.status==='Completed').map(r=>r.id).forEach(delReq);sfx.down();persist();adminOverview();toast('Completed requests removed','trash')}
 });
 
@@ -668,8 +690,8 @@ $('t-q').addEventListener('click',e=>{
   else if((b=t.closest('[data-pin]'))&&r){upd(r,{pinned:!r.pinned});sfx.ok();persist();adminList()}
   else if((b=t.closest('[data-qr]'))&&r){upd(r,{adminReply:b.dataset.qr});sfx.ok();persist();box.querySelector('[data-f=adminReply]').value=r.adminReply}
   else if(t.closest('[data-selall]')){const v=adminVisible(),all=v.every(x=>sel.has(x.id));v.forEach(x=>all?sel.delete(x.id):sel.add(x.id));sfx.click();adminList()}
-  else if(t.closest('[data-bulk]')){const st=$('bs').value,n=sel.size;pick(x=>upd(x,{status:st}));sfx.up();persist();adminList();toast('Updated '+n+' requests')}
-  else if(t.closest('[data-bpin]')){pick(x=>upd(x,{pinned:true}));sfx.ok();persist();adminList();toast('Pinned')}
+  else if(t.closest('[data-bulk]')){const st=$('bs').value,n=sel.size;updMany(selReqs(),{status:st});sfx.up();persist();adminList();toast('Updated '+n+' requests')}
+  else if(t.closest('[data-bpin]')){updMany(selReqs(),{pinned:true});sfx.ok();persist();adminList();toast('Pinned')}
   else if((b=t.closest('[data-bdel]'))){if(!arm(b,'Tap again'))return;const n=sel.size;[...sel].forEach(id=>delReq(id));sfx.down();persist();adminList();toast('Deleted '+n,'trash')}
 });
 
@@ -682,12 +704,18 @@ function adminSettings(){
     row('Accept new requests','Turn off to close the request form',sw('open'))+
     row('Daily limit per name','Most requests one name can make in 24 hours',`<select class="select" id="s-limit" style="width:auto">${[[0,'Off'],[1,'1'],[3,'3'],[5,'5'],[10,'10']].map(([v,l])=>`<option value="${v}" ${+settings.limit===v?'selected':''}>${l}</option>`).join('')}</select>`)+
     col('Announcement banner','Shown at the top of the site. Leave empty to hide it.',`<input class="input" id="s-banner" maxlength="140" placeholder="e.g. Back online Friday" value="${esc(settings.banner||'')}">`)+
-    col('Discord webhook','Pings Discord when a request is submitted from this browser.',`<input class="input" id="hook" placeholder="https://discord.com/api/webhooks/…" value="${esc(settings.webhook||'')}">`)+
-    col('Backup','Download or restore every request',`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-exp>Export</button><label class="btn" style="cursor:pointer">Import<input type="file" accept=".json" data-imp hidden></label></div>`);
+    col('Discord webhook','Pings Discord for requests submitted from this browser only (kept private on this device).',`<input class="input" id="hook" placeholder="https://discord.com/api/webhooks/…" value="${esc(settings.webhook||'')}">`)+
+    col('Backup','Download or restore every request',`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-exp>Export</button><label class="btn" style="cursor:pointer">Import<input type="file" accept=".json" data-imp hidden></label></div>`)+dbCard();
 }
+const SQL="-- Lumen setup. Run once in Supabase > SQL Editor. Safe to re-run.\n\n-- 1) shared extras on requests (posters, admin reply, download link, pin)\nalter table public.requests add column if not exists poster_url text;\nalter table public.requests add column if not exists download_url text;\nalter table public.requests add column if not exists admin_reply text;\nalter table public.requests add column if not exists pinned boolean default false;\n\n-- 2) admins (real, server-side)\ncreate table if not exists public.admins(user_id uuid primary key references auth.users(id) on delete cascade);\nalter table public.admins enable row level security;\ndrop policy if exists \"admins read self\" on public.admins;\ncreate policy \"admins read self\" on public.admins for select using (user_id = auth.uid());\ncreate or replace function public.is_admin() returns boolean\nlanguage sql stable security definer set search_path = public\nas $$ select exists(select 1 from public.admins where user_id = auth.uid()) $$;\n\n-- 3) admin powers on requests / upvotes, public read\ndrop policy if exists \"requests readable\" on public.requests;\ncreate policy \"requests readable\" on public.requests for select using (true);\ndrop policy if exists \"admin update requests\" on public.requests;\ncreate policy \"admin update requests\" on public.requests for update using (public.is_admin()) with check (public.is_admin());\ndrop policy if exists \"admin delete requests\" on public.requests;\ncreate policy \"admin delete requests\" on public.requests for delete using (public.is_admin());\ndrop policy if exists \"upvotes readable\" on public.upvotes;\ncreate policy \"upvotes readable\" on public.upvotes for select using (true);\ndrop policy if exists \"admin delete upvotes\" on public.upvotes;\ncreate policy \"admin delete upvotes\" on public.upvotes for delete using (public.is_admin());\n\n-- 4) shared site settings (open/closed, banner, daily limit)\ncreate table if not exists public.site_settings(id int primary key, data jsonb not null default '{}');\nalter table public.site_settings enable row level security;\ndrop policy if exists \"settings read\" on public.site_settings;\ncreate policy \"settings read\" on public.site_settings for select using (true);\ndrop policy if exists \"settings write\" on public.site_settings;\ncreate policy \"settings write\" on public.site_settings for all using (public.is_admin()) with check (public.is_admin());\n\n-- 5) shared comments\ncreate table if not exists public.comments(\n  id bigint generated always as identity primary key,\n  request_id text not null,\n  user_id uuid default auth.uid(),\n  name text,\n  body text not null,\n  created_at timestamptz default now());\nalter table public.comments enable row level security;\ndrop policy if exists \"comments read\" on public.comments;\ncreate policy \"comments read\" on public.comments for select using (true);\ndrop policy if exists \"comments add\" on public.comments;\ncreate policy \"comments add\" on public.comments for insert with check (auth.uid() is not null and user_id = auth.uid());\ndrop policy if exists \"comments delete\" on public.comments;\ncreate policy \"comments delete\" on public.comments for delete using (public.is_admin() or user_id = auth.uid());\n\n-- 6) make yourself admin: put the email you sign in to the site with\ninsert into public.admins(user_id) select id from auth.users where email in ('YOUR_EMAIL_HERE') on conflict do nothing;\n";
+function dbCard(){const ok=(v,t)=>`<div class="srow"><div><b>${t}</b></div><span class="chip ${v?'nw':'hot'}">${v?'OK':'Missing'}</span></div>`;
+  return `<div class="ai" style="margin-top:14px"><div class="t"><span>Database health</span></div>${ok(DB,'Connected to Supabase')}${ok(EXT,'Shared posters, replies, download links, pins')}${ok(SS,'Shared site settings')}${ok(CM,'Shared comments')}${ok(AD,'This account has admin rights on the server')}<div class="hint">Anything missing only works on this device. Run the setup SQL once in Supabase → SQL Editor (put your login email on the last line), then sign in on the site with that account.</div><div class="r"><button class="btn" data-sql>Copy setup SQL</button><button class="btn" data-recheck>Re-check</button></div></div>`}
+function copySQL(){const done=()=>toast('Setup SQL copied');try{navigator.clipboard.writeText(SQL).then(done,()=>{prompt('Copy this SQL',SQL)})}catch(e){toast('Copy not available here','warn')}}
 $('t-s').addEventListener('click',e=>{
   let b;
-  if(b=e.target.closest('[data-st]')){const k=b.dataset.st;settings[k]=!on(k);sfx.click();persist();adminSettings()}
+  if(e.target.closest('[data-sql]')){copySQL();return}
+  if(e.target.closest('[data-recheck]')){loadAll(true).then(adminSettings);return}
+  if(b=e.target.closest('[data-st]')){const k=b.dataset.st;settings[k]=!on(k);sfx.click();saveSettings();adminSettings()}
   else if(e.target.closest('[data-exp]')){
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({requests,settings},null,2)],{type:'application/json'}));
     a.download='media_requester_backup.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded');
@@ -695,14 +723,14 @@ $('t-s').addEventListener('click',e=>{
 });
 $('t-s').addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='s-limit'){settings.limit=+t.value;sfx.ok();persist()}
-  else if(t.id==='s-banner'){settings.banner=t.value.trim();sfx.ok();persist()}
+  if(t.id==='s-limit'){settings.limit=+t.value;sfx.ok();saveSettings()}
+  else if(t.id==='s-banner'){settings.banner=t.value.trim();sfx.ok();saveSettings()}
   else if(t.id==='hook'){settings.webhook=t.value.trim();sfx.ok();persist()}
   else if(t.dataset.imp!==undefined){
     const f=t.files[0];if(!f)return;const rd=new FileReader();
     rd.onload=ev=>{try{const p=JSON.parse(ev.target.result);
-      if(Array.isArray(p.requests)){const rows=p.requests.map(r=>({user_id:UID,title:r.title,requester_name:r.requester,format:r.format,notes:r.notes||'',status:r.status||'Pending',upvotes_count:0}));dbw(async()=>{if(!UID)throw new Error('Sign in first');chk(await sb.from('requests').insert(rows));await loadAll()})}
-      if(p.settings)settings=p.settings;persist();adminSettings();sfx.ok();toast('Data imported')}catch(err){sfx.err();toast('Invalid JSON file','warn')}};
+      if(Array.isArray(p.requests)){const rows=p.requests.map(r=>({user_id:UID,title:r.title,requester_name:r.requester,format:r.format,notes:r.notes||'',status:normStatus(r.status),upvotes_count:0}));dbw(async()=>{if(!UID)throw new Error('Sign in first');chk(await sb.from('requests').insert(rows));await loadAll(true)})}
+      if(p.settings){const w=settings.webhook;settings=Object.assign({},p.settings,{webhook:w})}saveSettings();adminSettings();sfx.ok();toast('Data imported')}catch(err){sfx.err();toast('Invalid JSON file','warn')}};
     rd.readAsText(f);
   }
 });
@@ -791,22 +819,26 @@ $('d-close').addEventListener('click',closeModal);$('dmodal').addEventListener('
 /* ---------- supabase: auth + requests + upvotes ---------- */
 const SB_URL='https://fcjaquqhgtzojgdhkgoa.supabase.co',SB_KEY='sb_publishable_pJwT5sB0Ma5m4-4zA4mDFw_MvSKKIoM';
 const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;
+let SS=null,CM=null,AD=false,admN='',warnedX=false,warnedS=false;
 let user=null,EXT=null,XL=load('mr2_x',{}),pickedTid=null,seenIds=null,amode='in';
 const saveX=()=>{try{localStorage.setItem('mr2_x',JSON.stringify(XL))}catch(e){}};
 const XC={img:'poster_url',url:'download_url',adminReply:'admin_reply',pinned:'pinned'};
-const fromRow=r=>{const id=String(r.id),x=EXT?{}:(XL[id]||{});return{id,uid:r.user_id,tmdb:r.tmdb_id,title:r.title,requester:r.requester_name||'Guest',format:r.format,notes:r.notes||'',status:r.status||'Pending',votes:r.upvotes_count||0,timestamp:new Date(r.created_at).getTime(),img:(EXT?r.poster_url:x.img)||'',url:(EXT?r.download_url:x.url)||'',adminReply:(EXT?r.admin_reply:x.adminReply)||'',pinned:!!(EXT?r.pinned:x.pinned)}};
-async function loadAll(){
-  if(!sb)return;
+const fromRow=r=>{const id=String(r.id),x=EXT?{}:(XL[id]||{});return{id,uid:r.user_id,tmdb:r.tmdb_id,title:r.title,requester:r.requester_name||'Guest',format:r.format,notes:r.notes||'',status:normStatus(r.status),votes:r.upvotes_count||0,timestamp:new Date(r.created_at).getTime(),img:(EXT?r.poster_url:x.img)||'',url:(EXT?r.download_url:x.url)||'',adminReply:(EXT?r.admin_reply:x.adminReply)||'',pinned:!!(EXT?r.pinned:x.pinned)}};
+async function loadAll(force){
+  if(!sb||(inflight&&!force))return;
   try{
-    if(EXT===null)EXT=!(await sb.from('requests').select('poster_url,download_url,admin_reply,pinned').limit(1)).error;
-    const [q,up]=await Promise.all([sb.from('requests').select('*').order('created_at',{ascending:false}),sb.from('upvotes').select('request_id,user_id')]);
+    if(EXT===null){const t=await sb.from('requests').select('poster_url,download_url,admin_reply,pinned').limit(1);if(!t.error)EXT=true;else if(/column|schema cache/i.test(t.error.message||'')||['42703','PGRST204'].includes(t.error.code))EXT=false;else throw t.error}
+    const [q,up,st,cm]=await Promise.all([sb.from('requests').select('*').order('created_at',{ascending:false}),sb.from('upvotes').select('request_id,user_id'),sb.from('site_settings').select('data').eq('id',1).maybeSingle(),sb.from('comments').select('*').order('created_at',{ascending:true})]);
     if(q.error)throw q.error;
+    SS=!st.error;if(SS&&st.data&&st.data.data){const wh=settings.webhook;settings=Object.assign({},st.data.data);settings.webhook=wh}
+    CM=!cm.error;if(CM)comments=cm.data.map(c=>({id:String(c.id),rid:String(c.request_id),name:c.name||'Guest',text:c.body,ts:new Date(c.created_at).getTime(),uid:c.user_id}));
     const c={};votes={};
     if(!up.error)up.data.forEach(v=>{const k=String(v.request_id);c[k]=(c[k]||0)+1;if(UID&&v.user_id===UID)votes[k]=true});
     requests=q.data.map(fromRow);
     if(!up.error)requests.forEach(r=>{r.votes=c[r.id]||0});
     mine=new Set(UID?requests.filter(r=>r.uid===UID).map(r=>r.id):[]);
     if(seenIds)requests.filter(r=>!seenIds.has(r.id)&&r.uid!==UID).slice(0,1).forEach(r=>{toast('New request: '+r.title,'film');sfx.ok()});
+    if(UID){const a=await sb.from('admins').select('user_id').eq('user_id',UID);AD=!a.error&&!!(a.data&&a.data.length)}else AD=false;if(admN)whoUpd();
     seenIds=new Set(requests.map(r=>r.id));DB=true;render();
   }catch(e){DB=false;render()}
 }
@@ -850,7 +882,8 @@ const cmts=id=>comments.filter(c=>c.rid===id).sort((a,b)=>a.ts-b.ts);
 const drawer=r=>`<div class="cmts">${cmts(r.id).map(c=>`<div class="cm"><b>${esc(c.name)}</b> ${esc(c.text)}<small>${ago(c.ts)}</small></div>`).join('')}<form class="cmf" data-cf="${r.id}"><input class="input" placeholder="Add a comment…" maxlength="300" required><button class="btn pri sq" aria-label="Post comment">${ic('send',14)}</button></form></div>`;
 function addComment(rid,text){
   const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),rid,name:$('f-name').value.trim()||'Guest',text,ts:Date.now(),uid:UID||'local'};
-  {comments.push(c);try{localStorage.setItem('mr2_comments',JSON.stringify(comments))}catch(e){}render()}
+  if(CM){if(!UID){toast('Sign in to comment','warn');openAuth();return}comments.push(c);render();dbw(async()=>{chk(await sb.from('comments').insert({request_id:String(rid),user_id:UID,name:c.name,body:text}))})}
+  else{comments.push(c);try{localStorage.setItem('mr2_comments',JSON.stringify(comments))}catch(e){}render()}
   sfx.ok();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(b){openC=openC===b.dataset.cm?null:b.dataset.cm;sfx.click();renderQueue()}});
@@ -908,7 +941,7 @@ applyPrefs();$('sort').value=prefs.sort;hydrate();sndIcon();render();setView(loc
 (async()=>{
   if(!sb){toast('Supabase failed to load','warn');return}
   const {data}=await sb.auth.getSession();user=data.session?data.session.user:null;UID=user?user.id:null;authUI();
-  await loadAll();
+  await loadAll(true);
   ready=true;if($('splash').classList.contains('out'))promptAuth();
   if(document.readyState==='complete')gInit();else addEventListener('load',gInit);
   sb.auth.onAuthStateChange((_e,ss)=>{const u=ss?ss.user:null;if((u?u.id:null)===UID)return;user=u;UID=u?u.id:null;authUI();loadAll()});
