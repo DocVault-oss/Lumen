@@ -818,7 +818,7 @@ function authUI(){
   if(user){$('aout-t').textContent=g?'a guest. Sign in above to keep your requests on every device.':user.email;if(!g&&!$('f-name').value)$('f-name').value=(user.user_metadata||{}).name||''}
 }
 function openAuth(){if(!sb){toast('Supabase failed to load','warn');return}authUI();$('amodal').classList.add('show');sfx.open()}
-const GOOGLE_CLIENT_ID=171518715128-msd9jp98eku2msijn2fobmva7jn2ik6q.apps.googleusercontent.com''; /* paste your Google OAuth Web client ID here to enable the "Continue as ..." popup */
+const GOOGLE_CLIENT_ID='171518715128-msd9jp98eku2msijn2fobmva7jn2ik6q.apps.googleusercontent.com'; /* paste your Google OAuth Web client ID here to enable the "Continue as ..." popup */
 function gInit(){
   if(!GOOGLE_CLIENT_ID||!window.google||!sb||user)return;
   google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,use_fed_cm_for_prompt:true,callback:async r=>{const {error}=await sb.auth.signInWithIdToken({provider:'google',token:r.credential});if(error){sfx.err();toast('Google sign-in failed: '+error.message,'warn')}else{closeModal();sfx.up();toast('Signed in')}}});
