@@ -942,7 +942,10 @@ applyPrefs();$('sort').value=prefs.sort;hydrate();sndIcon();render();setView(loc
   if(!sb){toast('Supabase failed to load','warn');return}
   const {data}=await sb.auth.getSession();user=data.session?data.session.user:null;UID=user?user.id:null;authUI();
   await loadAll(true);
-  ready=true;if($('splash').classList.contains('out'))promptAuth();
+  ready=true;
+  const go=new URLSearchParams(location.search).get('go');
+  if(go==='login'||go==='settings'){authShown=true;$('splash').classList.add('out');go==='login'?openAuth():$('gear').click();history.replaceState(null,'',location.pathname+location.hash)}
+  else if($('splash').classList.contains('out'))promptAuth();
   if(document.readyState==='complete')gInit();else addEventListener('load',gInit);
   sb.auth.onAuthStateChange((_e,ss)=>{const u=ss?ss.user:null;if((u?u.id:null)===UID)return;user=u;UID=u?u.id:null;authUI();loadAll()});
   let rt;const soon=()=>{clearTimeout(rt);rt=setTimeout(loadAll,300)};
@@ -1080,14 +1083,24 @@ window.adminPane=(t,h)=>{['t-o','t-q','t-s'].forEach(i=>$(i).style.display='none
 tabs.addEventListener('click',()=>{x.style.display='none';tools.querySelectorAll('button').forEach(b=>b.classList.remove('on'))});
 const add=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;tools.prepend(b)};
 const hookOK=u=>/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u);
-const send=async(url,content)=>{try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});toast(r.ok?'Sent to Discord':'Discord rejected it ('+r.status+')',r.ok?'check':'warn')}catch(e){toast('Could not reach Discord','warn')}};
+const send=async(url,content)=>{
+ const body=typeof content==='string'?{content,allowed_mentions:{parse:[]}}:content,form=new FormData();form.append('payload_json',JSON.stringify(body));
+ let readable=false,bad=0;
+ try{const g=await fetch(url.split('?')[0]);readable=true;if(!g.ok)bad=g.status}catch(e){}
+ if(bad){toast('Discord does not accept this webhook ('+bad+')','warn');return}
+ try{
+  const r=await fetch(url,{method:'POST',body:form,mode:readable?'cors':'no-cors'});
+  if(!readable)toast('Sent without a reply. Check your channel.','warn');else toast(r.ok?'Sent to Discord':'Discord rejected it ('+r.status+')',r.ok?'check':'warn');
+ }catch(e){toast('Your browser or network is blocking Discord','warn')}};
+const DBTN=[{type:1,components:[{type:2,style:5,label:'Open Lumen',url:'https://lumen.edricfurog.workers.dev'},{type:2,style:5,label:'Log in',url:'https://lumen.edricfurog.workers.dev/?go=login'},{type:2,style:5,label:'Settings',url:'https://lumen.edricfurog.workers.dev/?go=settings'},{type:2,style:5,label:'Top Voted',url:'https://lumen.edricfurog.workers.dev/#top'},{type:2,style:5,label:'Discover',url:'https://lumen.edricfurog.workers.dev/#discover'}]}];
 add('Webhook',async()=>{let w={url:'',on_new:true,on_ready:true},server=false;
  if(sb){const r=await sb.from('lumen_webhook').select('*').eq('id',1);if(!r.error){server=true;w=r.data[0]||w}}
- adminPane('Discord webhook',(server?'':'<p class="closed">Run lumen_webhook.sql first.</p>')+'<input class="input" id="wu" type="password" placeholder="https://discord.com/api/webhooks/…" value="'+esc(w.url||settings.webhook||'')+'"><p><label><input type="checkbox" id="wn" '+(w.on_new?'checked':'')+'> New requests</label><br><label><input type="checkbox" id="wr" '+(w.on_ready?'checked':'')+'> Requests marked ready</label></p><button class="btn pri" id="ws">Save</button> <button class="btn" id="wt">Send test</button><h3 style="margin-top:20px">Post an announcement</h3><textarea class="textarea" id="wm" rows="3" maxlength="1500"></textarea><button class="btn" id="wp">Post to Discord</button>');
+ adminPane('Discord webhook',(server?'':'<p class="closed">Run lumen_webhook.sql first.</p>')+'<input class="input" id="wu" type="password" placeholder="https://discord.com/api/webhooks/…" value="'+esc(w.url||settings.webhook||'')+'"><p><input class="input" id="wi" inputmode="numeric" placeholder="Your Discord user ID, to get pinged" value="'+esc(w.ping_id||'')+'"></p><p><label><input type="checkbox" id="wn" '+(w.on_new?'checked':'')+'> New requests</label><br><label><input type="checkbox" id="wr" '+(w.on_ready?'checked':'')+'> Requests marked ready</label></p><button class="btn pri" id="ws">Save</button> <button class="btn" id="wt">Test new request</button> <button class="btn" id="wd">Test ready</button><h3 style="margin-top:20px">Post an announcement</h3><textarea class="textarea" id="wm" rows="3" maxlength="1500"></textarea><button class="btn" id="wp">Post to Discord</button>');
  const url=()=>{const u=$('wu').value.trim();if(u&&!hookOK(u)){toast('That is not a Discord webhook link','warn');return null}return u};
- $('ws').onclick=async()=>{const u=url();if(u===null||!server)return;const r=await sb.from('lumen_webhook').upsert({id:1,url:u,on_new:$('wn').checked,on_ready:$('wr').checked}).select();if(r.error||!r.data.length){toast('Not saved. Check admin rights.','warn');return}settings.webhook='';persist();toast('Webhook saved')};
- $('wt').onclick=()=>{const u=url();if(u)send(u,'Lumen test message')};
- $('wp').onclick=()=>{const u=url(),m=$('wm').value.trim();if(u&&m)send(u,m)}});
+ $('ws').onclick=async()=>{const u=url();if(u===null||!server)return;const id=$('wi').value.trim();if(id&&!/^\d{17,20}$/.test(id)){toast('A Discord user ID is 17 to 20 digits','warn');return}const r=await sb.from('lumen_webhook').upsert({id:1,url:u,ping_id:id,on_new:$('wn').checked,on_ready:$('wr').checked}).select();if(r.error||!r.data.length){toast('Not saved. Check admin rights.','warn');return}settings.webhook='';persist();toast('Webhook saved')};
+ const test=ready=>{const u=url();if(u===null)return;if(!u){toast('Paste a webhook link first','warn');return}const id=$('wi').value.trim(),ok=!ready&&/^\d{17,20}$/.test(id);send(u+'?with_components=true',{components:DBTN,content:(ok?'<@'+id+'> ':'')+(ready?'Ready to watch':'New request')+' (test)',embeds:[{title:'Sample request',color:ready?3461464:15903006,timestamp:new Date().toISOString(),fields:[{name:'Requested by',value:'Tester',inline:true},{name:'Quality',value:'1080p',inline:true},{name:'Notes',value:'None'}]}],allowed_mentions:{parse:[],users:ok?[id]:[]}})};
+ $('wt').onclick=()=>test(false);$('wd').onclick=()=>test(true);
+ $('wp').onclick=()=>{const u=url(),m=$('wm').value.trim();if(u&&m)send(u+'?with_components=true',{content:m,components:DBTN,allowed_mentions:{parse:[]}})}});
 add('Checker',async function run(){adminPane('Checker','<p>Checking…</p>');const out=[];
  const line=(ok,name,why)=>out.push('<div class="srow"><div><b>'+esc(name)+'</b><small>'+esc(why||'')+'</small></div><span class="chip '+(ok?'nw':'hot')+'">'+(ok?'OK':'Check')+'</span></div>');
  line(!!sb,'Supabase library',sb?'':'Did not load');
