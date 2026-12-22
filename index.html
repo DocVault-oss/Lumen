@@ -352,9 +352,9 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
   <div class="mh"><span style="display:flex;gap:8px;align-items:center"><i data-i="shield" data-s="17"></i>Admin Panel</span><button class="del" id="m-close" aria-label="Close" data-i="x"></button></div>
   <div id="auth" class="mb">
     <p class="hint" style="margin:0 0 14px">Sign in to manage requests, statuses and webhooks.</p>
-    <div class="err" id="autherr">Invalid credentials. Try again.</div>
-    <div class="field"><label class="label">Username</label><input class="input" id="a-user" placeholder="Username"></div>
-    <div class="field"><label class="label">Password</label><input class="input" id="a-pass" type="password" placeholder="••••"></div>
+    <div class="err" id="autherr">This account does not have admin access.</div>
+    <p class="hint">Sign in to your Lumen account first. It must be listed in the admins table.</p><div hidden><div class="field"><label class="label">Username</label><input class="input" id="a-user" placeholder="Username"></div>
+    <div class="field"><label class="label">Password</label><input class="input" id="a-pass" type="password" placeholder="••••"></div></div>
     <button class="btn pri full" id="login">Sign In</button>
   </div>
   <div id="dash" style="display:none;flex-direction:column;overflow:hidden;flex:1;min-height:0">
@@ -736,9 +736,8 @@ $('t-s').addEventListener('change',e=>{
 });
 
 /* ---------- admin accounts (hashed) ---------- */
-const ADMINS={otot:'f395d123cecd655bdd9b09f53f31c7e65d4c1e4e4df63b67fc07870cebb192c9',francis:'4a397db25140e8e9e0f3395dcb29bfbe3b8c5bbc601e980dda82f86947ff09a0'};
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function adminOK(u,p){try{return ADMINS[u.toLowerCase()]===await sha('mr:'+p)}catch(e){return false}}
+async function adminOK(){return AD}
 
 /* ---------- settings ---------- */
 function renderSettings(){
@@ -964,6 +963,97 @@ applyPrefs();$('sort').value=prefs.sort;hydrate();sndIcon();render();setView(loc
     else{setView(g);if(g==='requests')setTimeout(()=>$('f-title').focus(),300)}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!s.classList.contains('out'))hide()});
   document.querySelector('.logo').addEventListener('click',()=>{sfx.nav();show()});
+})();
+</script>
+<script>
+(()=>{const get=k=>load(k,[]),put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const file=(name,type,text)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)};
+const save=x=>{const w=get('lm_watch');if(!w.some(y=>y.key===x.key))put('lm_watch',[...w,x]);toast('Saved to watchlist')};
+document.body.insertAdjacentHTML('beforeend','<div class="modal" id="xm"><div class="mp"><div class="mh"><span id="xt"></span><button class="btn" id="xc">Close</button></div><div class="mb" id="xb"></div></div></div>');
+const show=(t,h)=>{$('xt').textContent=t;$('xb').innerHTML=h;$('xm').classList.add('show')};
+$('xc').onclick=()=>$('xm').classList.remove('show');
+
+/* details: where to watch, watchlist, share, calendar */
+const base=openDetail;let run=0;
+openDetail=async(type,id)=>{const n=++run;await base(type,id);try{
+ const d=await tj('/'+type+'/'+id),p=await tj('/'+type+'/'+id+'/watch/providers'),box=$('dbody');if(n!==run)return;
+ const t=d.title||d.name,date=d.release_date||d.first_air_date||'',w=(p.results||{}).PH||{};
+ const names=[...new Set([...(w.flatrate||[]),...(w.free||[]),...(w.ads||[]),...(w.rent||[]),...(w.buy||[])].map(x=>x.provider_name))];
+ box.insertAdjacentHTML('beforeend','<div style="padding:0 20px 20px"><b>Where to watch in the Philippines</b><p>'+(names.length?esc(names.join(', '))+(w.link?' <a href="'+esc(w.link)+'" target="_blank" rel="noopener">Open options</a>':''):'No legal options listed yet.')+'</p><small>Data from JustWatch</small><div class="dact"><button class="btn" id="xw">Save to watchlist</button><button class="btn" id="xs">Copy link</button>'+(date>new Date().toISOString().slice(0,10)?'<button class="btn" id="xi">Add to calendar</button>':'')+'</div></div>');
+ $('xw').onclick=()=>save({key:type+'-'+id,type,id,title:t});
+ $('xs').onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?t='+type+'-'+id).then(()=>toast('Link copied'),()=>toast('Could not copy','warn'));
+ if($('xi'))$('xi').onclick=()=>file('release.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lumen//EN','BEGIN:VEVENT','UID:'+type+id+'@lumen','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+date.replace(/-/g,''),'SUMMARY:'+t.replace(/[\\;,]/g,'\\$&'),'END:VEVENT','END:VCALENDAR'].join('\r\n'))
+}catch(e){}};
+
+/* watchlist, swipe, stats */
+const watch=()=>{const w=get('lm_watch');show('Watchlist',w.length?w.map((x,i)=>'<div class="srow"><b>'+esc(x.title)+'</b><span><button class="btn" data-o="'+i+'">Details</button> <button class="btn" data-r="'+i+'">Remove</button></span></div>').join(''):'Save a title from its details page or from Swipe.')};
+let deck=[];
+const card=()=>{const m=deck[0];if(!m)return show('Swipe','That was the last one. Your picks are in the watchlist.');show('Swipe','<div style="text-align:center"><img src="'+IMG+'w342'+esc(m.poster_path)+'" alt="" style="max-height:50vh;max-width:100%;border-radius:12px"><h3>'+esc(m.title)+'</h3><div class="dact" style="justify-content:center"><button class="btn" data-s="0">Skip</button><button class="btn pri" data-s="1">Save</button></div></div>')};
+const stats=()=>{const m=requests.filter(r=>mine.has(r.id)),done=m.filter(r=>r.status==='Completed').length,v=Object.keys(votes).filter(k=>votes[k]).length,y=m.filter(r=>new Date(r.timestamp).getFullYear()===new Date().getFullYear()).length;
+ const badges=[[m.length>=1,'First request'],[m.length>=10,'Ten requests'],[v>=10,'Super voter'],[done>=5,'Five delivered']].filter(b=>b[0]).map(b=>b[1]);
+ show('My stats','<p>Requests this year: '+y+'</p><p>Requests ready: '+done+'</p><p>Upvotes given: '+v+'</p><p>Badges: '+(badges.join(', ')||'none yet')+'</p>')};
+$('xb').onclick=e=>{const d=e.target.dataset,w=get('lm_watch');
+ if(d.o){const x=w[d.o];$('xm').classList.remove('show');openDetail(x.type,x.id)}
+ if(d.r){w.splice(+d.r,1);put('lm_watch',w);watch()}
+ if(d.s){const m=deck.shift();if(d.s==='1')save({key:'movie-'+m.id,type:'movie',id:m.id,title:m.title});card()}};
+const bar=document.createElement('div');bar.className='dact';bar.style.cssText='justify-content:center;margin:0 0 20px';
+bar.innerHTML='<button class="btn">Watchlist</button><button class="btn">Swipe to decide</button><button class="btn">My stats</button>';
+document.querySelector('.hero').after(bar);const[b1,b2,b3]=bar.children;b1.onclick=watch;b3.onclick=stats;
+b2.onclick=async()=>{try{deck=(await tj('/trending/movie/week')).results.filter(m=>m.poster_path);card()}catch(e){toast('Could not load titles','warn')}};
+
+/* admin: CSV, top requesters, decline reasons */
+const cell=v=>'"'+String(v==null?'':v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
+const extend=()=>{const tool=document.querySelector('#t-q .atool');
+ if(tool&&!$('xcsv')){tool.insertAdjacentHTML('beforeend','<button class="btn" id="xcsv">Export CSV</button><button class="btn" id="xtop">Top requesters</button>');
+  $('xcsv').onclick=()=>file('lumen_requests.csv','text/csv','\ufeff'+[['Title','Requester','Format','Status','Votes','Date'],...requests.map(r=>[r.title,r.requester,r.format,r.status,r.votes,new Date(r.timestamp).toISOString()])].map(x=>x.map(cell).join(',')).join('\n'));
+  $('xtop').onclick=()=>{const c={};requests.forEach(r=>c[r.requester]=(c[r.requester]||0)+1);show('Top requesters',Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,v])=>'<div class="srow"><b>'+esc(n)+'</b><span>'+v+'</span></div>').join('')||'No requests yet.')}}
+ document.querySelectorAll('#a-list .qr:not([data-x])').forEach(q=>{q.dataset.x=1;['Already available','Not released yet','Could not find a source'].forEach(t=>q.insertAdjacentHTML('beforeend','<button data-qr="'+t+'">'+t+'</button>'))})};
+new MutationObserver(extend).observe($('t-q'),{childList:true,subtree:true});
+$('xm').style.zIndex=95;
+const m=/^(movie|tv)-(\d+)$/.exec(new URLSearchParams(location.search).get('t')||'');if(m){$('splash')&&$('splash').classList.add('out');openDetail(m[1],m[2])}
+})();
+</script>
+<script>
+(()=>{const show=(t,h)=>{$('xt').textContent=t;$('xb').innerHTML=h;$('xm').classList.add('show')};
+const run=async q=>{if(!sb){toast('Supabase is not connected','warn');return null}const{data,error}=await q;if(error){toast(error.message,'warn');return null}return data||[]};
+const title=id=>(requests.find(r=>r.id===String(id))||{}).title||'Removed request';
+const row=(a,b)=>'<div class="srow"><div style="min-width:0;overflow-wrap:anywhere">'+a+'</div><span style="display:flex;gap:6px">'+(b||'')+'</span></div>';
+const btn=(k,v,l)=>'<button class="btn" data-'+k+'="'+esc(v)+'">'+l+'</button>';
+const each=(k,fn)=>$('xb').querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>fn(b.getAttribute('data-'+k),b));
+
+/* visitors: report a problem */
+const tag=()=>document.querySelectorAll('#queue .card').forEach(c=>{const m=c.querySelector('.meta'),v=c.querySelector('[data-vote]');if(!m||!v||m.querySelector('[data-rep]'))return;m.insertAdjacentHTML('beforeend','<button class="chip" data-rep="'+esc(v.dataset.vote)+'">Report</button>')});
+new MutationObserver(tag).observe($('queue'),{childList:true});tag();
+$('queue').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(!b)return;
+ if(!UID){toast('Sign in to report a problem','warn');openAuth();return}
+ show('Report a problem','<p>'+esc(title(b.dataset.rep))+'</p><textarea class="textarea" id="rt" rows="4" maxlength="500" placeholder="Bad audio, wrong subtitles, broken link"></textarea><button class="btn pri" id="rs">Send report</button>');
+ $('rs').onclick=async()=>{const body=$('rt').value.trim();if(!body)return;if(await run(sb.from('lumen_reports').insert({request_id:b.dataset.rep,body}))){$('xm').classList.remove('show');toast('Report sent')}}});
+
+/* admin tools */
+const views={
+ async Reports(){const d=await run(sb.from('lumen_reports').select('*').eq('done',false).order('created_at',{ascending:false}));if(!d)return;
+  show('Reports',d.map(r=>row('<b>'+esc(title(r.request_id))+'</b><small>'+esc(r.body)+'</small>',btn('id',r.id,'Mark fixed'))).join('')||'No open reports.');
+  each('id',async id=>{if(await run(sb.from('lumen_reports').update({done:true}).eq('id',id)))views.Reports()})},
+ async Comments(){const d=await run(sb.from('comments').select('*').order('created_at',{ascending:false}).limit(100));if(!d)return;
+  show('Comments',d.map(c=>row('<b>'+esc(c.name)+'</b> on '+esc(title(c.request_id))+'<small>'+esc(c.body)+'</small>',btn('id',c.id,'Delete'))).join('')||'No comments yet.');
+  each('id',async(id,b)=>{if(!arm(b,'Tap again'))return;const x=await run(sb.from('comments').delete().eq('id',id).select());if(x&&x.length){await loadAll(true);views.Comments()}else toast('Not deleted. Run the setup SQL.','warn')})},
+ async Priority(){const d=await run(sb.from('lumen_notes').select('*'));if(!d)return;const n=Object.fromEntries(d.map(x=>[x.request_id,x]));
+  const rank={High:0,Normal:1,Low:2},list=requests.filter(r=>r.status!=='Completed'&&r.status!=='Declined').sort((a,b)=>rank[(n[a.id]||{}).priority||'Normal']-rank[(n[b.id]||{}).priority||'Normal']);
+  show('Priority and notes',list.map(r=>'<div class="ai" data-n="'+esc(r.id)+'"><b>'+esc(r.title)+'</b><select class="select">'+['High','Normal','Low'].map(p=>'<option'+(((n[r.id]||{}).priority||'Normal')===p?' selected':'')+'>'+p+'</option>').join('')+'</select><input class="input" placeholder="Private admin note" value="'+esc((n[r.id]||{}).note||'')+'"></div>').join('')||'Nothing waiting.');
+  $('xb').querySelectorAll('[data-n]').forEach(x=>x.onchange=async()=>{if(await run(sb.from('lumen_notes').upsert({request_id:x.dataset.n,priority:x.querySelector('select').value,note:x.querySelector('input').value})))toast('Saved')})},
+ async Users(){const d=await run(sb.from('lumen_blocks').select('user_id'));if(!d)return;const bl=new Set(d.map(x=>x.user_id)),u={};
+  requests.forEach(r=>{if(r.uid){u[r.uid]=u[r.uid]||{n:r.requester,c:0};u[r.uid].c++}});bl.forEach(id=>u[id]=u[id]||{n:'Blocked user',c:0});
+  show('Users',Object.entries(u).map(([id,x])=>row('<b>'+esc(x.n)+'</b><small>'+x.c+' requests</small>',id===UID?'You':btn('u',id,bl.has(id)?'Unblock':'Block'))).join('')||'No users yet.');
+  each('u',async(id,b)=>{if(await run(bl.has(id)?sb.from('lumen_blocks').delete().eq('user_id',id):sb.from('lumen_blocks').insert({user_id:id})))views.Users()})},
+ Duplicates(){const g={};requests.forEach(r=>(g[r.title.trim().toLowerCase()+'|'+r.format]=g[r.title.trim().toLowerCase()+'|'+r.format]||[]).push(r));
+  const d=Object.values(g).filter(a=>a.length>1).map(a=>a.sort((x,y)=>y.votes-x.votes));
+  show('Duplicates',d.map((a,i)=>row('<b>'+esc(a[0].title)+'</b><small>'+a.length+' copies. Keeps the one with most votes; the others and their votes are removed.</small>',btn('d',i,'Remove extras'))).join('')||'No duplicates.');
+  each('d',(i,b)=>{if(!arm(b,'Tap again'))return;d[i].slice(1).forEach(r=>delReq(r.id));persist();render();views.Duplicates()})},
+ async Activity(){const d=await run(sb.from('lumen_log').select('*').order('created_at',{ascending:false}).limit(100));if(!d)return;
+  show('Activity',d.map(x=>row(esc(x.action)+'<small>'+new Date(x.created_at).toLocaleString()+', admin '+esc(String(x.admin_id).slice(0,8))+'</small>')).join('')||'No admin changes logged yet.')}};
+const bar=document.createElement('div');bar.className='qr';bar.style.padding='10px 20px';
+Object.keys(views).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>views[k]();bar.appendChild(b)});
+$('dash').prepend(bar);
 })();
 </script>
 </body>
