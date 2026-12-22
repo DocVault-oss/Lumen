@@ -320,7 +320,7 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
         </div>
         <div class="field"><label class="label" for="f-name">Your name</label><input class="input" id="f-name" required placeholder="e.g. Alex" maxlength="40"></div>
         <div class="field"><label class="label" for="f-fmt">Format</label>
-          <select class="select" id="f-fmt"><option value="1080p">1080p BluRay</option><option value="4K">4K UHD</option><option value="720p">720p HD</option><option value="Audio">Audio / OST</option><option value="Any">Any Format</option></select></div>
+          <select class="select" id="f-fmt"><option value="1080p">1080p BluRay</option><option value="4K">4K UHD</option><option value="720p">720p HD</option><option value="480p">480p SD</option><option value="Audio">Audio / OST</option><option value="Any">Any Format</option></select></div>
         <div class="field"><label class="label" for="f-notes">Notes (optional)</label><textarea class="textarea" id="f-notes" rows="2" placeholder="Season details, specific release…"></textarea></div>
         <button class="btn pri full" id="submit" type="submit"><i data-i="send" data-s="14"></i>Submit Request</button>
       </form>
@@ -612,7 +612,7 @@ const upd=(r,p)=>updMany([r],p);
 const selReqs=()=>[...sel].map(id=>requests.find(q=>q.id===id)).filter(Boolean);
 function updMany(list,p){
   if(!list.length)return;list.forEach(r=>Object.assign(r,p));
-  dbw(async()=>{const d={},x={};for(const k in p){if(k==='status')d.status=p[k];else if(EXT)d[XC[k]]=p[k];else x[k]=p[k]}
+  dbw(async()=>{const d={},x={};for(const k in p){if(k==='status'||k==='format')d[k]=p[k];else if(EXT)d[XC[k]]=p[k];else x[k]=p[k]}
     if(Object.keys(x).length){list.forEach(r=>{XL[r.id]=Object.assign(XL[r.id]||{},x)});saveX();if(!warnedX){warnedX=true;toast('Saved on this device only. Run the database setup to share it.','warn')}}
     if(Object.keys(d).length){const ids=list.map(r=>r.id),{data,error}=await sb.from('requests').update(d).in('id',ids).select('id');if(error)throw error;if(!data||data.length<ids.length)throw new Error('PERM')}})}
 function saveSettings(){
@@ -671,7 +671,7 @@ function bulkBar(){const bk=$('bulk');if(!bk)return;bk.classList.toggle('show',s
 function adminList(){
   const list=adminVisible(),c=$('a-list');bulkBar();
   if(!list.length){c.innerHTML=empty('inbox',requests.length?'Nothing matches.':'No requests yet.');return}
-  c.innerHTML=list.map(r=>`<div class="ai" data-id="${esc(r.id)}"><div class="t"><label class="ck"><input type="checkbox" data-sel ${sel.has(r.id)?'checked':''}><span>${esc(r.title)}</span></label><div class="ib"><button class="del pn ${r.pinned?'on':''}" data-pin aria-label="Pin">${ic('pin',16)}</button><button class="del" data-del aria-label="Delete">${ic('trash',16)}</button></div></div><div class="hint" style="margin:0">by ${esc(r.requester)} · ${esc(r.format)} · ${r.votes} votes · ${ago(r.timestamp)}</div><div class="r"><select class="select" data-f="status">${STATUS.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select><input class="input" data-f="url" placeholder="Download URL" inputmode="url" value="${esc(r.url)}"></div><input class="input" data-f="adminReply" placeholder="Reply (visible to users)" value="${esc(r.adminReply)}"><div class="qr">${QR.map(t=>`<button data-qr="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('');
+  c.innerHTML=list.map(r=>`<div class="ai" data-id="${esc(r.id)}"><div class="t"><label class="ck"><input type="checkbox" data-sel ${sel.has(r.id)?'checked':''}><span>${esc(r.title)}</span></label><div class="ib"><button class="del pn ${r.pinned?'on':''}" data-pin aria-label="Pin">${ic('pin',16)}</button><button class="del" data-del aria-label="Delete">${ic('trash',16)}</button></div></div><div class="hint" style="margin:0">by ${esc(r.requester)} · ${esc(r.format)} · ${r.votes} votes · ${ago(r.timestamp)}</div><div class="r"><select class="select" data-f="format" aria-label="Quality">${[...new Set([r.format,'4K','1080p','720p','480p','Audio','Any'])].map(q=>`<option value="${esc(q)}" ${q===r.format?'selected':''}>${esc(q)}</option>`).join('')}</select><select class="select" data-f="status">${STATUS.map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select><input class="input" data-f="url" placeholder="Download URL" inputmode="url" value="${esc(r.url)}"></div><input class="input" data-f="adminReply" placeholder="Reply (visible to users)" value="${esc(r.adminReply)}"><div class="qr">${QR.map(t=>`<button data-qr="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`).join('');
 }
 $('t-q').addEventListener('input',e=>{if(e.target.id==='a-q'){aQ=e.target.value;adminList()}});
 $('t-q').addEventListener('change',e=>{
@@ -681,6 +681,7 @@ $('t-q').addEventListener('change',e=>{
   const r=requests.find(x=>x.id===box.dataset.id);if(!r)return;
   if(t.dataset.sel!==undefined){t.checked?sel.add(r.id):sel.delete(r.id);sfx.tick();bulkBar();return}
   const f=t.dataset.f;if(!f)return;
+  if(f==='format'){const auto=/^Quality changed from /.test(r.adminReply||''),p={format:t.value};if(!r.adminReply||auto)p.adminReply='Quality changed from '+r.format+' to '+t.value+' because of availability.';upd(r,p);sfx.ok();persist();render();adminList();toast('Quality updated');return}
   upd(r,{[f]:t.value});sfx.ok();persist();
 });
 $('t-q').addEventListener('click',e=>{
@@ -1017,7 +1018,7 @@ const m=/^(movie|tv)-(\d+)$/.exec(new URLSearchParams(location.search).get('t')|
 (()=>{const inAdmin=()=>$('modal').classList.contains('show')&&$('dash').style.display==='flex';
 const box=()=>inAdmin()&&$('t-x')?$('t-x'):$('xb');
 const show=(t,h)=>{if(inAdmin()&&$('t-x')){window.adminPane(t,h)}else{$('xt').textContent=t;$('xb').innerHTML=h;$('xm').classList.add('show')}};
-const run=async q=>{if(!sb){toast('Supabase is not connected','warn');return null}const{data,error}=await q;if(error){toast(error.message,'warn');return null}return data||[]};
+const run=async q=>{if(!sb){toast('Supabase is not connected','warn');return null}const{data,error}=await q;if(error){show('Could not load','<p>'+esc(error.message)+'</p><p>Run lumen_all.sql in Supabase, then try again.</p>');return null}return data||[]};
 const title=id=>(requests.find(r=>r.id===String(id))||{}).title||'Removed request';
 const row=(a,b)=>'<div class="srow"><div style="min-width:0;overflow-wrap:anywhere">'+a+'</div><span style="display:flex;gap:6px">'+(b||'')+'</span></div>';
 const btn=(k,v,l)=>'<button class="btn" data-'+k+'="'+esc(v)+'">'+l+'</button>';
@@ -1054,7 +1055,7 @@ const views={
  async Activity(){const d=await run(sb.from('lumen_log').select('*').order('created_at',{ascending:false}).limit(100));if(!d)return;
   show('Activity',d.map(x=>row(esc(x.action)+'<small>'+new Date(x.created_at).toLocaleString()+', admin '+esc(String(x.admin_id).slice(0,8))+'</small>')).join('')||'No admin changes logged yet.')}};
 const bar=document.createElement('div');bar.className='qr';bar.style.padding='10px 20px';
-Object.keys(views).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>views[k]();bar.appendChild(b)});
+Object.keys(views).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>sb?views[k]():show(k,'<p>The database is not connected. Refresh the page and try again.</p>');bar.appendChild(b)});
 $('dash').prepend(bar);
 })();
 </script>
@@ -1101,6 +1102,11 @@ add('Checker',async function run(){adminPane('Checker','<p>Checking…</p>');con
 <script>
 (()=>{const b=$('admin-open'),gate=()=>{b.style.display=AD?'':'none';if(!AD&&$('dash').style.display==='flex'){$('dash').style.display='none';$('auth').style.display='block';$('modal').classList.remove('show')}};
 gate();setInterval(gate,500)})();
+</script>
+<script>
+(()=>{const T='Waiting for official release';if(!QR.includes(T))QR.push(T);
+const tag=()=>document.querySelectorAll('#queue .card').forEach(c=>{const id=(c.querySelector('[data-vote]')||{dataset:{}}).dataset.vote,r=requests.find(x=>x.id===id),m=c.querySelector('.meta');if(r&&m&&r.adminReply===T&&r.status!=='Completed'&&!m.querySelector('.th'))m.insertAdjacentHTML('afterbegin','<span class="chip pin th">In theaters</span>')});
+new MutationObserver(tag).observe($('queue'),{childList:true});tag()})();
 </script>
 </body>
 </html>
