@@ -1014,12 +1014,14 @@ const m=/^(movie|tv)-(\d+)$/.exec(new URLSearchParams(location.search).get('t')|
 })();
 </script>
 <script>
-(()=>{const show=(t,h)=>{$('xt').textContent=t;$('xb').innerHTML=h;$('xm').classList.add('show')};
+(()=>{const inAdmin=()=>$('modal').classList.contains('show')&&$('dash').style.display==='flex';
+const box=()=>inAdmin()&&$('t-x')?$('t-x'):$('xb');
+const show=(t,h)=>{if(inAdmin()&&$('t-x')){window.adminPane(t,h)}else{$('xt').textContent=t;$('xb').innerHTML=h;$('xm').classList.add('show')}};
 const run=async q=>{if(!sb){toast('Supabase is not connected','warn');return null}const{data,error}=await q;if(error){toast(error.message,'warn');return null}return data||[]};
 const title=id=>(requests.find(r=>r.id===String(id))||{}).title||'Removed request';
 const row=(a,b)=>'<div class="srow"><div style="min-width:0;overflow-wrap:anywhere">'+a+'</div><span style="display:flex;gap:6px">'+(b||'')+'</span></div>';
 const btn=(k,v,l)=>'<button class="btn" data-'+k+'="'+esc(v)+'">'+l+'</button>';
-const each=(k,fn)=>$('xb').querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>fn(b.getAttribute('data-'+k),b));
+const each=(k,fn)=>box().querySelectorAll('[data-'+k+']').forEach(b=>b.onclick=()=>fn(b.getAttribute('data-'+k),b));
 
 /* visitors: report a problem */
 const tag=()=>document.querySelectorAll('#queue .card').forEach(c=>{const m=c.querySelector('.meta'),v=c.querySelector('[data-vote]');if(!m||!v||m.querySelector('[data-rep]'))return;m.insertAdjacentHTML('beforeend','<button class="chip" data-rep="'+esc(v.dataset.vote)+'">Report</button>')});
@@ -1040,7 +1042,7 @@ const views={
  async Priority(){const d=await run(sb.from('lumen_notes').select('*'));if(!d)return;const n=Object.fromEntries(d.map(x=>[x.request_id,x]));
   const rank={High:0,Normal:1,Low:2},list=requests.filter(r=>r.status!=='Completed'&&r.status!=='Declined').sort((a,b)=>rank[(n[a.id]||{}).priority||'Normal']-rank[(n[b.id]||{}).priority||'Normal']);
   show('Priority and notes',list.map(r=>'<div class="ai" data-n="'+esc(r.id)+'"><b>'+esc(r.title)+'</b><select class="select">'+['High','Normal','Low'].map(p=>'<option'+(((n[r.id]||{}).priority||'Normal')===p?' selected':'')+'>'+p+'</option>').join('')+'</select><input class="input" placeholder="Private admin note" value="'+esc((n[r.id]||{}).note||'')+'"></div>').join('')||'Nothing waiting.');
-  $('xb').querySelectorAll('[data-n]').forEach(x=>x.onchange=async()=>{if(await run(sb.from('lumen_notes').upsert({request_id:x.dataset.n,priority:x.querySelector('select').value,note:x.querySelector('input').value})))toast('Saved')})},
+  box().querySelectorAll('[data-n]').forEach(x=>x.onchange=async()=>{if(await run(sb.from('lumen_notes').upsert({request_id:x.dataset.n,priority:x.querySelector('select').value,note:x.querySelector('input').value})))toast('Saved')})},
  async Users(){const d=await run(sb.from('lumen_blocks').select('user_id'));if(!d)return;const bl=new Set(d.map(x=>x.user_id)),u={};
   requests.forEach(r=>{if(r.uid){u[r.uid]=u[r.uid]||{n:r.requester,c:0};u[r.uid].c++}});bl.forEach(id=>u[id]=u[id]||{n:'Blocked user',c:0});
   show('Users',Object.entries(u).map(([id,x])=>row('<b>'+esc(x.n)+'</b><small>'+x.c+' requests</small>',id===UID?'You':btn('u',id,bl.has(id)?'Unblock':'Block'))).join('')||'No users yet.');
@@ -1055,6 +1057,50 @@ const bar=document.createElement('div');bar.className='qr';bar.style.padding='10
 Object.keys(views).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;b.onclick=()=>views[k]();bar.appendChild(b)});
 $('dash').prepend(bar);
 })();
+</script>
+<style>
+#modal .mp{max-width:1000px;height:88vh}
+#dash[style*="display: flex"]{display:grid!important;grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+#dash .who{grid-column:1/-1}
+#side{grid-column:1;grid-row:2;overflow:auto;border-right:1px solid var(--bd);padding:10px;display:flex;flex-direction:column;gap:2px}
+#side .tabs,#side .qr{display:flex;flex-direction:column;flex-wrap:nowrap;gap:2px;border:0;padding:0!important;overflow:visible}
+#side button{text-align:left;padding:9px 12px;border:0;border-radius:8px;background:none;font-size:13px;font-weight:600;color:var(--m);white-space:nowrap}
+#side button.on{background:var(--s3);color:var(--t)}
+#dash>.mb{grid-column:2;grid-row:2;min-width:0;overflow-y:auto}
+#t-x h3{margin-bottom:12px}#t-x .btn{margin:2px 0}
+@media(max-width:640px){#dash[style*="display: flex"]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}#side{grid-row:2;flex-direction:row;border-right:0;border-bottom:1px solid var(--bd)}#side .tabs,#side .qr{flex-direction:row}#dash>.mb{grid-column:1;grid-row:3}}
+</style>
+<script>
+(()=>{const dash=$('dash'),tabs=dash.querySelector('.tabs'),tools=dash.querySelector('.qr'),side=document.createElement('div');
+side.id='side';side.append(tabs,tools);dash.querySelector('.who').after(side);
+dash.insertAdjacentHTML('beforeend','<div class="mb" id="t-x" style="display:none"></div>');
+const x=$('t-x');let last=['o'];
+window.adminPane=(t,h)=>{['t-o','t-q','t-s'].forEach(i=>$(i).style.display='none');tabs.querySelectorAll('button').forEach(b=>b.classList.remove('on'));x.style.display='';x.innerHTML='<h3>'+esc(t)+'</h3>'+h};
+tabs.addEventListener('click',()=>{x.style.display='none';tools.querySelectorAll('button').forEach(b=>b.classList.remove('on'))});
+const add=(name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=fn;tools.prepend(b)};
+const hookOK=u=>/^https:\/\/discord\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u);
+const send=async(url,content)=>{try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content,allowed_mentions:{parse:[]}})});toast(r.ok?'Sent to Discord':'Discord rejected it ('+r.status+')',r.ok?'check':'warn')}catch(e){toast('Could not reach Discord','warn')}};
+add('Webhook',async()=>{let w={url:'',on_new:true,on_ready:true},server=false;
+ if(sb){const r=await sb.from('lumen_webhook').select('*').eq('id',1);if(!r.error){server=true;w=r.data[0]||w}}
+ adminPane('Discord webhook',(server?'':'<p class="closed">Run lumen_webhook.sql first.</p>')+'<input class="input" id="wu" type="password" placeholder="https://discord.com/api/webhooks/…" value="'+esc(w.url||settings.webhook||'')+'"><p><label><input type="checkbox" id="wn" '+(w.on_new?'checked':'')+'> New requests</label><br><label><input type="checkbox" id="wr" '+(w.on_ready?'checked':'')+'> Requests marked ready</label></p><button class="btn pri" id="ws">Save</button> <button class="btn" id="wt">Send test</button><h3 style="margin-top:20px">Post an announcement</h3><textarea class="textarea" id="wm" rows="3" maxlength="1500"></textarea><button class="btn" id="wp">Post to Discord</button>');
+ const url=()=>{const u=$('wu').value.trim();if(u&&!hookOK(u)){toast('That is not a Discord webhook link','warn');return null}return u};
+ $('ws').onclick=async()=>{const u=url();if(u===null||!server)return;const r=await sb.from('lumen_webhook').upsert({id:1,url:u,on_new:$('wn').checked,on_ready:$('wr').checked}).select();if(r.error||!r.data.length){toast('Not saved. Check admin rights.','warn');return}settings.webhook='';persist();toast('Webhook saved')};
+ $('wt').onclick=()=>{const u=url();if(u)send(u,'Lumen test message')};
+ $('wp').onclick=()=>{const u=url(),m=$('wm').value.trim();if(u&&m)send(u,m)}});
+add('Checker',async function run(){adminPane('Checker','<p>Checking…</p>');const out=[];
+ const line=(ok,name,why)=>out.push('<div class="srow"><div><b>'+esc(name)+'</b><small>'+esc(why||'')+'</small></div><span class="chip '+(ok?'nw':'hot')+'">'+(ok?'OK':'Check')+'</span></div>');
+ line(!!sb,'Supabase library',sb?'':'Did not load');
+ if(sb){for(const t of ['requests','upvotes','comments','site_settings','admins','lumen_reports','lumen_notes','lumen_log','lumen_blocks','lumen_webhook']){const r=await sb.from(t).select('*',{count:'exact',head:true});line(!r.error,'Table: '+t,r.error?r.error.message||'Missing or blocked':'')}}
+ line(AD,'Your admin rights',AD?'':'This account is not in the admins table');
+ try{await tj('/configuration');line(true,'TMDB search')}catch(e){line(false,'TMDB search','No response')}
+ const old=requests.filter(r=>r.status==='Pending'&&Date.now()-r.timestamp>12096e5),art=requests.filter(r=>!r.img),link=requests.filter(r=>r.status==='Completed'&&!r.url);
+ [[old,'Waiting over 14 days'],[art,'Missing poster'],[link,'Ready but no download link']].forEach(([a,n])=>line(!a.length,n+': '+a.length,a.slice(0,5).map(r=>r.title).join(', ')));
+ adminPane('Checker','<button class="btn" id="ck">Run again</button>'+out.join(''));$('ck').onclick=run});
+})();
+</script>
+<script>
+(()=>{const b=$('admin-open'),gate=()=>{b.style.display=AD?'':'none';if(!AD&&$('dash').style.display==='flex'){$('dash').style.display='none';$('auth').style.display='block';$('modal').classList.remove('show')}};
+gate();setInterval(gate,500)})();
 </script>
 </body>
 </html>
