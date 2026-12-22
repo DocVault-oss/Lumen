@@ -1163,5 +1163,27 @@ h1{font-size:clamp(22px,3.4vw,32px)!important;margin:8px 0!important}
 <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><form method="dialog"><button>Close</button></form></div></dialog>
 <script>(()=>{const m=document.querySelector('#smodal .mp');if(!m)return;const b=document.createElement('button');b.className='btn full';b.style.marginTop='12px';b.textContent='♥ Credits';b.onclick=()=>document.getElementById('credits').showModal();m.append(b)})();</script>
 
+<style>
+@media(max-width:600px){
+ .wrap.bar{flex-wrap:wrap;height:auto}
+ .grid{grid-template-columns:minmax(0,1fr)!important}
+ .grid>div,.grid>div>*{min-width:0;max-width:100%}
+ .grid .seg,.grid .filters{overflow-x:auto}
+}
+#count{text-align:center;margin:10px 16px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;font-weight:700;position:relative;z-index:1}
+#count b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
+</style>
+<script>
+(()=>{const END=Date.parse('2026-12-23T00:00:00+08:00'),el=document.createElement('div');el.id='count';el.innerHTML='<span>Lumen launches in</span><b></b>';
+ const bar=document.querySelector('.wrap.bar'),top=bar&&(bar.closest('header,nav')||bar);top?top.after(el):document.body.prepend(el);
+ const party=()=>{try{if(localStorage.getItem('lm_party'))return;localStorage.setItem('lm_party','1')}catch(e){}
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  for(let i=0;i<150;i++){const c=document.createElement('i');c.className='launch-cf';c.style.cssText=`position:fixed;z-index:9999;pointer-events:none;top:-12px;left:${Math.random()*100}vw;width:8px;height:13px;background:hsl(${Math.random()*360},90%,60%)`;document.body.append(c);
+   c.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${Math.random()*200-100}px,${innerHeight+30}px) rotate(${Math.random()*900}deg)`}],{duration:2200+Math.random()*1800,delay:Math.random()*900,fill:'backwards'}).onfinish=()=>c.remove()}};
+ let t;const tick=()=>{const n=Math.ceil((END-Date.now())/1000);if(n<=0){clearInterval(t);if(Date.now()>=END+864e5){el.remove();return}el.textContent='✨ Lumen is live!';party();setTimeout(()=>el.remove(),END+864e5-Date.now());return}
+  el.lastChild.textContent=[n/3600|0,(n/60|0)%60,n%60].map(x=>String(x).padStart(2,'0')).join(':')};
+ t=setInterval(tick,1000);tick()})();
+</script>
+<script>document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('xm')?.classList.remove('show')});</script>
 </body>
 </html>
