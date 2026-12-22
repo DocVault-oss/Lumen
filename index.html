@@ -303,13 +303,13 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
   <div class="banner" id="banner" hidden></div>
   <div class="hero">
     <h1>What do you want to watch next?</h1>
-    <p>Ask for a movie or show, then upvote what you want most.</p>
+    
     <div class="pill" id="pill"></div>
   </div>
 
   <section class="view on" id="v-requests"><div class="grid">
     <div class="left"><div class="panel">
-      <div class="ph"><i data-i="film" data-s="16"></i>New Request<small>TMDB search</small></div>
+      <div class="ph"><i data-i="film" data-s="16"></i>New Request</div>
       <div class="closed" id="closed" hidden>Requests are closed right now. Check back soon.</div>
       <form id="form" autocomplete="off">
         <div class="field">
@@ -500,7 +500,7 @@ function renderQueue(){
       :empty('film','Nothing requested yet. Be the first to add something!','<button class="btn pri" data-focus>Make a request</button>');
     return;
   }
-  $('queue').innerHTML=list.map((r,i)=>`<div class="card" style="--i:${Math.min(i,10)}">${voteBtn(r)}${poster(r)}<div class="cb"><div class="ct"><span class="title ${r.status==='Completed'?'done':''}">${esc(r.title)}</span>${badge(r)}</div><div class="meta">by <b>${esc(r.requester)}</b>${r.pinned?'<span class="chip pin">Pinned</span>':''}${tagChips(r)}<span class="chip">${esc(r.format)}</span><span>${ago(r.timestamp)}</span><button class="chip" data-cm="${r.id}">${ic('msg',12)} ${cmts(r.id).length}</button></div>${r.notes?`<div class="note">${esc(r.notes)}</div>`:''}${r.adminReply?`<div class="note rep">${esc(r.adminReply)}</div>`:''}${r.status==='Completed'&&safeUrl(r.url)?`<a class="dl" href="${esc(r.url)}" target="_blank" rel="noopener">${ic('link',13)}Download</a>`:''}${openC===r.id?drawer(r):''}</div></div>`).join('');
+  $('queue').innerHTML=list.map((r,i)=>`<div class="card" style="--i:${Math.min(i,10)}">${voteBtn(r)}${poster(r)}<div class="cb"><div class="ct"><span class="title ${r.status==='Completed'?'done':''}">${esc(r.title)}</span>${badge(r)}</div><div class="meta">by <b>${esc(r.requester)}</b><button class="chip" data-share="${esc(r.title)}">Share</button>${r.pinned?'<span class="chip pin">Pinned</span>':''}${tagChips(r)}<span class="chip">${esc(r.format)}</span><span>${ago(r.timestamp)}</span><button class="chip" data-cm="${r.id}">${ic('msg',12)} ${cmts(r.id).length}</button></div>${r.notes?`<div class="note">${esc(r.notes)}</div>`:''}${r.adminReply?`<div class="note rep">${esc(r.adminReply)}</div>`:''}${r.status==='Completed'&&safeUrl(r.url)?`<a class="dl" href="${esc(r.url)}" target="_blank" rel="noopener">${ic('link',13)}Download</a>`:''}${openC===r.id?drawer(r):''}</div></div>`).join('');
 }
 function renderTop(){
   const list=requests.filter(r=>r.votes>0&&(topMode==='all'||votes[r.id])).sort((a,b)=>b.votes-a.votes||b.timestamp-a.timestamp).slice(0,25);
@@ -510,7 +510,7 @@ function renderTop(){
     return;
   }
   const max=list[0].votes||1;
-  $('toplist').innerHTML=list.map((r,i)=>`<div class="row ${i<3?'m'+(i+1):''}" style="--i:${Math.min(i,12)}"><div class="rk">${i+1}</div>${poster(r)}<div class="cb"><div class="ct"><span class="title ${r.status==='Completed'?'done':''}">${esc(r.title)}</span>${badge(r)}</div><div class="vbar"><span style="width:${Math.max(6,r.votes/max*100)}%"></span></div><div class="meta">by <b>${esc(r.requester)}</b><span class="chip">${esc(r.format)}</span><span>${r.votes} ${r.votes===1?'vote':'votes'}</span></div></div>${voteBtn(r)}</div>`).join('');
+  $('toplist').innerHTML=list.map((r,i)=>`<div class="row ${i<3?'m'+(i+1):''}" style="--i:${Math.min(i,12)}"><div class="rk">${i+1}</div>${poster(r)}<div class="cb"><div class="ct"><span class="title ${r.status==='Completed'?'done':''}">${esc(r.title)}</span>${badge(r)}</div><div class="vbar"><span style="width:${Math.max(6,r.votes/max*100)}%"></span></div><div class="meta">by <b>${esc(r.requester)}</b><button class="chip" data-share="${esc(r.title)}">Share</button><span class="chip">${esc(r.format)}</span><span>${r.votes} ${r.votes===1?'vote':'votes'}</span></div></div>${voteBtn(r)}</div>`).join('');
 }
 function applySite(){
   const b=$('banner'),t=(settings.banner||'').trim();b.hidden=!t;b.textContent=t;
@@ -1121,5 +1121,47 @@ gate();setInterval(gate,500)})();
 const tag=()=>document.querySelectorAll('#queue .card').forEach(c=>{const id=(c.querySelector('[data-vote]')||{dataset:{}}).dataset.vote,r=requests.find(x=>x.id===id),m=c.querySelector('.meta');if(r&&m&&r.adminReply===T&&r.status!=='Completed'&&!m.querySelector('.th'))m.insertAdjacentHTML('afterbegin','<span class="chip pin th">In theaters</span>')});
 new MutationObserver(tag).observe($('queue'),{childList:true});tag()})();
 </script>
+<script>
+/* share a request, keep an unsent title, warn when offline */
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-share]');if(!b)return;e.stopPropagation();e.preventDefault();
+ const text='Upvote "'+b.dataset.share+'" on Lumen',url=location.origin+location.pathname+'#top';
+ try{if(navigator.share)await navigator.share({text,url});else{await navigator.clipboard.writeText(text+' '+url);toast('Link copied')}}catch(err){if(err.name!=='AbortError')toast('Could not share','warn')}},true);
+(()=>{const t=document.getElementById('f-title');if(!t)return;
+ try{t.value=t.value||localStorage.getItem('lm_draft')||''}catch(e){}
+ const keep=()=>{try{localStorage.setItem('lm_draft',t.value)}catch(e){}};
+ t.addEventListener('input',keep);t.form&&t.form.addEventListener('submit',()=>setTimeout(keep,1500))})();
+addEventListener('offline',()=>toast('You are offline. Changes will not save.','warn'));
+addEventListener('online',()=>{toast('Back online');loadAll(true)});
+</script>
+<style>
+/* calmer layout */
+h1{font-size:clamp(22px,3.4vw,32px)!important;margin:8px 0!important}
+.more>summary{cursor:pointer;opacity:.7;font-weight:600;padding:8px 0;list-style:none}
+.more>summary::after{content:' ▾'}.more[open]>summary::after{content:' ▴'}
+.xbar{text-align:center}.xbar>div{justify-content:center}
+</style>
+<script>
+(()=>{const wrap=(els,label,cls)=>{if(!els.length||!els[0])return;const d=document.createElement('details');d.className='more '+(cls||'');d.innerHTML='<summary>'+label+'</summary>';els[0].before(d);d.append(...els)};
+ wrap(['f-format','f-notes'].map(i=>document.getElementById(i)?.closest('.field')).filter(Boolean),'Add a note');
+ const w=[...document.querySelectorAll('button')].find(b=>b.textContent==='Watchlist');if(w)wrap([w.parentElement],'Extras','xbar')})();
+</script>
+<style>
+#credits{margin:auto;border:1px solid #ffffff1f;border-radius:24px;padding:0;width:min(360px,90vw);background:#14141f;color:#fff;overflow:hidden;text-align:center}
+#credits::backdrop{background:#000a;backdrop-filter:blur(6px)}
+#credits header{display:block;position:static;background:linear-gradient(135deg,#8b5cf6,#ec4899);padding:26px 16px;margin:0}
+#credits h2{margin:0;font-size:24px;color:#fff}
+#credits .cr{padding:14px;display:grid;gap:10px}
+#credits a{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#ffffff0f;color:#fff;text-decoration:none;text-align:left}
+#credits a:hover,#credits a:focus-visible{background:#ffffff1f}
+#credits i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-style:normal;font-size:20px}
+#credits span{flex:1;display:grid}#credits small{opacity:.6}#credits em{font-style:normal;opacity:.6}
+#credits p{font-size:11px;opacity:.55;margin:4px 0}
+#credits button{padding:12px;border:0;border-radius:14px;background:#fff;color:#14141f;font:inherit;font-weight:700;cursor:pointer;width:100%}
+</style>
+<dialog id="credits" aria-label="Credits"><header><h2>Lumen</h2><div>Credits</div></header><div class="cr">
+<a href="https://www.tiktok.com/@blus._" target="_blank" rel="noopener"><i style="background:#000"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/tiktok.svg" alt="" width="22" height="22" style="filter:invert(1)"></i><span><small>TikTok</small><b>@blus._</b></span><em>↗</em></a><a href="https://www.instagram.com/1larpp_gwz" target="_blank" rel="noopener"><i style="background:linear-gradient(45deg,#f59e0b,#ec4899,#8b5cf6)"><img src="https://cdn.jsdelivr.net/npm/simple-icons@13.0.0/icons/instagram.svg" alt="" width="22" height="22" style="filter:invert(1)"></i><span><small>Instagram</small><b>@1larpp_gwz</b></span><em>↗</em></a>
+<p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><form method="dialog"><button>Close</button></form></div></dialog>
+<script>(()=>{const m=document.querySelector('#smodal .mp');if(!m)return;const b=document.createElement('button');b.className='btn full';b.style.marginTop='12px';b.textContent='♥ Credits';b.onclick=()=>document.getElementById('credits').showModal();m.append(b)})();</script>
+
 </body>
 </html>
