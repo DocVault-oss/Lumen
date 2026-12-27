@@ -312,6 +312,30 @@ footer{border:0;padding:30px 0 calc(34px + env(safe-area-inset-bottom,0px))}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<style id="stBtnCss">
+.st-btn{display:inline-flex;align-items:center;gap:6px;margin:10px 8px 0 0;padding:9px 18px;border-radius:99px;font:700 .8rem Inter,system-ui,sans-serif;cursor:pointer;border:1px solid rgba(128,128,160,.4);background:rgba(128,128,160,.12);color:inherit}
+.st-btn.st-play{background:#c4b5fd;border-color:#c4b5fd;color:#13111c}
+.st-btn:hover{filter:brightness(1.12)}
+#lxlinks{width:100%;padding:9px 12px;border-radius:11px;font:.76rem ui-monospace,monospace;background:rgba(0,0,0,.25);color:#fff;border:1px solid rgba(255,255,255,.14)}
+#lxurlfield[hidden]{display:none!important}
+</style>
+<style>#lxa #lxstats .cmd-stat-ic{display:grid!important;place-items:center;flex:none;width:40px;height:40px}#lxa #lxstats .cmd-stat-ic svg{display:block;position:static}</style>
+<style id="sagaCss">
+#sagaPop{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:16px;background:rgba(5,4,10,.62);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%)}
+#sagaPop .sg-box{width:min(480px,100%);max-height:90dvh;display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:30px;color:#f8fafc;font-family:Inter,system-ui,sans-serif;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04) 45%,rgba(255,255,255,.08)),rgba(20,15,34,.78);border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 30px 90px rgba(0,0,0,.65);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%)}
+#sagaPop h3{margin:0;font:italic 400 1.7rem/1.15 'Instrument Serif',Georgia,serif;color:#fff}
+#sagaPop .sg-list{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
+#sagaPop label{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:18px;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+#sagaPop label:has(:checked){background:rgba(var(--lg-acc2-rgb,196,181,253),.17);border-color:rgba(var(--lg-acc2-rgb,196,181,253),.55)}
+#sagaPop label i{width:64px;height:38px;flex:none;border-radius:10px;background:center/cover linear-gradient(135deg,#4c3a86,#241c3d)}
+#sagaPop label span{flex:1;font-size:.88rem;font-weight:600}
+#sagaPop input{width:18px;height:18px;accent-color:var(--lg-acc-2,#c4b5fd)}
+#sagaPop .sg-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#sagaPop button{padding:12px;border-radius:99px;cursor:pointer;font:700 .82rem Inter,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+#sagaPop button:hover{background:rgba(255,255,255,.14)}
+#sagaPop button:last-child{grid-column:1/-1}
+#sagaPop button:first-child{grid-column:1/-1;color:#13111c;background:linear-gradient(135deg,#ede9fe,var(--lg-acc-2,#c4b5fd) 60%,var(--lg-acc,#b4a0fa))}
+</style>
 <style id="streamCss">
 /* ================= LUMEN · STREAMING APP UI (new default) ================= */
 body.ui-streaming{
@@ -3336,7 +3360,7 @@ function renderQueue(){
       :empty('film','Nothing requested yet. Be the first to add something!','<button class="btn pri" data-focus>Make a request</button>');
     return;
   }
-  const html=list.map((r,i)=>`<div class="card" style="--i:${Math.min(i,10)}">${voteBtn(r)}${poster(r)}<div class="cb"><div class="ct"><span class="title ${r.status==='Completed'?'done':''}">${esc(r.title)}</span>${badge(r)}</div><div class="meta">by <b>${esc(r.requester)}</b><button class="chip" data-share="${esc(r.title)}">Share</button>${r.pinned?'<span class="chip pin">Pinned</span>':''}${tagChips(r)}<span class="chip">${esc(r.format)}</span><span>${ago(r.timestamp)}</span><button class="chip" data-cm="${r.id}">${ic('msg',12)} ${cmts(r.id).length}</button></div>${r.notes?`<div class="note">${esc(r.notes)}</div>`:''}${r.adminReply?`<div class="note rep">${esc(r.adminReply)}</div>`:''}${r.status==='Completed'&&safeUrl(r.url)?`<a class="dl" href="${esc(r.url)}" target="_blank" rel="noopener">${ic('link',13)}Download</a>`:''}${openC===r.id?drawer(r):''}</div></div>`).join('');
+  const html=list.map((r,i)=>`<div class="card" style="--i:${Math.min(i,10)}">${voteBtn(r)}${poster(r)}<div class="cb"><div class="ct"><span class="title ${r.status==='Completed'?'done':''}">${esc(r.title)}</span>${badge(r)}</div><div class="meta">by <b>${esc(r.requester)}</b><button class="chip" data-share="${esc(r.title)}">Share</button>${r.pinned?'<span class="chip pin">Pinned</span>':''}${tagChips(r)}${/^Saga request/.test(r.notes||'')?'<span class="chip pin">Saga request</span>':''}<span class="chip">${esc(r.format)}</span><span>${ago(r.timestamp)}</span><button class="chip" data-cm="${r.id}">${ic('msg',12)} ${cmts(r.id).length}</button></div>${r.notes?`<div class="note">${esc(r.notes)}</div>`:''}${r.adminReply?`<div class="note rep">${esc(r.adminReply)}</div>`:''}${r.status==='Completed'&&safeUrl(r.url)?`<a class="dl" href="${esc(r.url)}" target="_blank" rel="noopener">${ic('link',13)}Download</a>`:''}${openC===r.id?drawer(r):''}</div></div>`).join('');
   if(box._h===html)return;box._h=html;box.innerHTML=html;
   const now=draft&&box.querySelector('.cmf[data-cf="'+draft.id+'"] input');if(now){now.value=draft.v;if(draft.f)now.focus({preventScroll:true})}
 }
@@ -4145,6 +4169,11 @@ revoke all on function public.lumen_ready_ids() from public;
 revoke all on function public.lumen_watch(text) from public, anon;
 grant execute on function public.lumen_ready_ids() to anon, authenticated;
 grant execute on function public.lumen_watch(text) to authenticated;
+create or replace function public.lumen_ready_episodes() returns table(request_id text, episodes jsonb)
+language sql stable security definer set search_path = '' as
+$$ select s.request_id, s.episodes from public.lumen_streams s where s.status = 'ready' and auth.uid() is not null $$;
+revoke all on function public.lumen_ready_episodes() from public, anon;
+grant execute on function public.lumen_ready_episodes() to authenticated;
 `;
 
   /* ---------- artwork helpers (shared with the Streaming UI) ---------- */
@@ -4228,6 +4257,10 @@ grant execute on function public.lumen_watch(text) to authenticated;
         const { data, error } = await sb.rpc('lumen_ready_ids');
         if (error) throw error;
         this.readyIds = new Set((data || []).map(String));
+        if (UID && !this.adminLoaded) {
+          const ep = await sb.rpc('lumen_ready_episodes');
+          (ep.data || []).forEach(x => { this.rows[String(x.request_id)] = { status: 'ready', episodes: x.episodes }; });
+        }
         this.lastSync = new Date(); emit(); return true;
       } catch (e) { return false; }
     },
@@ -4241,7 +4274,7 @@ grant execute on function public.lumen_watch(text) to authenticated;
       try {
         const { error } = await sb.from('lumen_streams').upsert(row);
         if (error) { say('Not saved: ' + error.message, 'warn'); return false; }
-        this.rows[row.request_id] = row; this.adminLoaded = true; this.lastError = null; this.lastSync = new Date();
+        this.rows[row.request_id] = Object.assign({}, this.rows[row.request_id], row); this.adminLoaded = true; this.lastError = null; this.lastSync = new Date();
         emit(); this.refreshIds(); return true;
       } catch (e) { say('Not saved: ' + ((e && e.message) || 'connection error'), 'warn'); return false; }
     },
@@ -4291,7 +4324,8 @@ grant execute on function public.lumen_watch(text) to authenticated;
     : [];
   LS.episodes = id => {
     const local = getEpi()[String(id)];
-    if (local && local.length) return normEpi(local);
+    const db = LS.rows && LS.rows[String(id)];
+    if (local && local.length && !(db && db.episodes && db.episodes.length)) return normEpi(local);
     const row = LS.rows && LS.rows[String(id)];
     if (row && row.episodes) {
       try { return normEpi(typeof row.episodes === 'string' ? JSON.parse(row.episodes) : row.episodes); } catch (e) { return []; }
@@ -4303,6 +4337,7 @@ grant execute on function public.lumen_watch(text) to authenticated;
   LS.saveEpisodes = async function (id, eps) {
     const clean = normEpi(eps);
     const m = getEpi(); m[String(id)] = clean; putEpi(m);
+    if (this.rows[String(id)]) this.rows[String(id)].episodes = clean;
     emit();
     if (!sb) return 'local';
     try {
@@ -4781,16 +4816,16 @@ grant execute on function public.lumen_watch(text) to authenticated;
       let play = cb.querySelector('.st-play');
       if (ready) {
         if (!play) {
-          play = document.createElement('button'); play.type = 'button'; play.className = 'st-btn st-play'; play.innerHTML = '▶ Stream';
+          play = document.createElement('button'); play.type = 'button'; play.className = 'st-btn st-play'; play.innerHTML = '▶ Stream'; play.type = 'button';
           play.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); LS.watch(r); });
           const share = cb.querySelector('[data-share]');
           if (share && share.parentNode === cb) share.after(play); else cb.append(play);
         }
       } else if (play) play.remove();
       let man = cb.querySelector('.st-manage');
-      if (isAdmin() && r.status === 'Completed') {
+      if (isAdmin()) {
         if (!man) {
-          man = document.createElement('button'); man.type = 'button'; man.className = 'st-btn st-manage'; man.textContent = 'Manage stream';
+          man = document.createElement('button'); man.type = 'button'; man.className = 'st-btn st-manage'; man.textContent = '⚙ Manage stream';
           man.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); openStreamAdmin(r.id); });
           cb.append(man);
         }
@@ -6615,7 +6650,10 @@ const mobTab=k=>{adm.classList.toggle('mob-ed',k==='ed');adm.querySelectorAll('[
 const rec=id=>X().LS.rows[id]||{};
 const statusName=s=>ST[s]||s;
 function syncSelCount(){const sc=$('#lxselcount');if(sc)sc.textContent=sel.size+' selected'}
-function statCard(cls,ic,n,label){return `<div class="cmd-stat c-${cls}"><span class="cmd-stat-ic" aria-hidden="true">${ic}</span><div class="cmd-stat-tx"><b>${n}</b><span>${label}</span></div></div>`}
+function statCard(cls,ic,n,label){
+const P={online:'M7 4l13 8-13 8z',offline:'M12 3v8M6.3 6.6a8 8 0 1011.4 0',broken:'M12 3L2 21h20zM12 10v5M12 18h.01','needs link':'M10 14l4-4M9 7l2-2a4 4 0 016 6l-2 2M15 17l-2 2a4 4 0 01-6-6l2-2'}[String(label).toLowerCase()];
+if(P)ic=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P}"/></svg>`;
+return `<div class="cmd-stat c-${cls}"><span class="cmd-stat-ic" aria-hidden="true">${ic}</span><div class="cmd-stat-tx"><b>${n}</b><span>${label}</span></div></div>`}
 function list(){
   const q=String($('#lxaq').value||'').toLowerCase(),n={ready:0,draft:0,broken:0,none:0};
   requests.forEach(r=>n[X().status(r.id)]++);
@@ -6624,6 +6662,10 @@ function list(){
   $('#lxlist').innerHTML=rows.map(r=>{const id=esc(String(r.id)),st=X().status(r.id),x=rec(r.id);return `<div class="lxi" data-status="${st}"><input type="checkbox" data-s="${id}" ${sel.has(String(r.id))?'checked':''} aria-label="Select ${esc(r.title)}"><button type="button" class="lxi-main${String(r.id)===cur?' on':''}" data-id="${id}"><i ${pic(r.img)||art(r.title)}></i><span class="lxi-tx"><b>${esc(r.title)}</b><small>${esc(r.format||'Any')}${x.provider?' \u00b7 '+(x.provider==='video'?'Direct':(x.provider==='mega'?'MEGA':'Drive')):''}</small></span><span class="lx-badge st-${st}">${statusName(st)}</span></button></div>`}).join('')||'<p class="lxi-empty">No titles match this search or filter.</p>';
   syncSelCount();
 }
+const SV={folder:'M3 6h6l2 2h10v11H3z',link:'M10 14l4-4M9 7l2-2a4 4 0 016 6l-2 2M15 17l-2 2a4 4 0 01-6-6l2-2',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',plus:'M12 5v14M5 12h14',save:'M5 3h11l3 3v15H5zM8 3v5h7M8 21v-7h8v7',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6',pulse:'M3 12h4l3-8 4 16 3-8h4',note:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5',play:'M7 4l13 8-13 8z',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6'};
+const sv=n=>`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="${SV[n]}"/></svg>`;
+const readEps=()=>[...adm.querySelectorAll('.lxep')].map((n,k)=>({s:n.querySelector('[data-s]').value.trim(),n:n.querySelector('[data-n]').value.trim()||String(k+1),t:n.querySelector('[data-t]').value.trim(),u:n.querySelector('[data-u]').value.trim()})).filter(x=>x.u);
+function syncUrl(){const f=$('#lxurlfield');if(f)f.hidden=readEps().length>0}
 const ep=(x={})=>`<div class="lxep"><input data-s placeholder="S" value="${esc(x.s||'')}" aria-label="Season" title="Season (optional)"><input data-n placeholder="#" value="${esc(x.n||'')}" aria-label="Episode number"><input data-t placeholder="Episode title (optional)" value="${esc(x.t||'')}" aria-label="Episode title"><input data-u placeholder="https://mega.nz/file/&hellip; or Drive link" value="${esc(x.u||'')}" aria-label="Episode link"><button type="button" data-rm aria-label="Remove episode" title="Remove episode">&#10005;</button></div>`;
 function syncQuick(){
   const st=($('#lxst')||{}).value||'ready';
@@ -6637,16 +6679,18 @@ function edit(){
   const dkey=(()=>{try{return localStorage.getItem('lumen_drive_key')||''}catch(e){return ''}})();
   $('#lxed').innerHTML=
     `<div class="lxed-head"><div class="lxed-title"><i ${pic(r.img)||art(r.title)}></i><div><span class="lx-kicker">Editing source</span><h3>${esc(r.title)}</h3><small>${esc(r.format||'Any')}${r.requester?' \u00b7 requested by '+esc(r.requester):''}</small></div></div><span class="lx-badge st-${st}" id="lxstbadge">${statusName(st)}</span></div>`+
-    `<div class="lx-folder-import"><div class="lx-fi-head"><div><span class="cmd-kicker">Folder import</span><h4>Auto-fill from a folder</h4></div><span class="lx-fi-badge">Drive \u00b7 MEGA</span></div><div class="lx-urlrow"><input id="lxfolder" inputmode="url" autocomplete="off" placeholder="Paste a Google Drive or MEGA folder link\u2026" aria-label="Folder link"><button type="button" id="lxfi" class="go">Import folder</button></div><p class="lx-hint">Lists the videos in a public folder, sorts them naturally, then fills the stream link and episodes for you.</p><details class="lx-keydet"${dkey?' open':''}><summary>Google Drive API key (optional)</summary><input id="lxdrivekey" type="password" autocomplete="off" placeholder="AIza\u2026 \u2014 only needed if the public folder view can't be read" value="${esc(dkey)}" aria-label="Google Drive API key"></details><div id="lxfi-msg" class="lx-hint" aria-live="polite"></div></div>`+
-    `<div class="lx-field"><label for="lxurl">MEGA or Drive file link</label><div class="lx-urlrow"><input id="lxurl" inputmode="url" autocomplete="off" placeholder="https://drive.google.com/file/d/&hellip; or https://mega.nz/file/&hellip;" value="${esc(x.url||'')}"><button type="button" id="lxprev" class="ghost">Preview</button></div></div>`+
-    `<div class="lx-field"><label for="lxst">Stream status</label><div class="lx-statusrow"><select id="lxst" aria-label="Status"><option value="ready">Live</option><option value="draft">Offline</option><option value="broken">Broken</option></select><div class="lx-quick" role="group" aria-label="Quick status"><button type="button" data-st="ready">&#9679; Live</button><button type="button" data-st="draft">&#9675; Offline</button><button type="button" data-st="broken">&#10005; Broken</button></div></div></div>`+
-    `<div class="lx-field"><label for="lxnotes">Private notes</label><textarea id="lxnotes" rows="2" placeholder="Private admin notes">${esc(x.notes||'')}</textarea></div>`+
-    `<div class="lxepisodes"><div class="lxep-head"><div><span class="lx-kicker">Episodes</span><h4>Episode links</h4></div><button type="button" id="lxadd" class="ghost">+ Add episode</button></div><div id="lxeps">${eps}</div><div class="lxep-foot"><span class="lx-hint">Extra MEGA or Drive links. When episodes exist, viewers pick one before playback.</span><button type="button" class="go" id="lxse">Save episodes</button></div></div>`+
-    `<div class="lxed-actions"><button type="button" class="go lx-save" id="lxsave">Save source</button><span class="lx-hint">Changes go live immediately after saving.</span></div>`;
-  $('#lxst').value=st;syncQuick();
+    `<div class="lx-folder-import"><div class="lx-fi-head"><div><span class="cmd-kicker">Folder import</span><h4>${sv('folder')}Auto-fill from a folder (build 7)</h4></div><span class="lx-fi-badge">Drive \u00b7 MEGA</span></div><div class="lx-urlrow"><input id="lxfolder" inputmode="url" autocomplete="off" placeholder="Paste a Google Drive or MEGA folder link\u2026" aria-label="Folder link"><button type="button" id="lxfi" class="go">${sv('folder')}Import folder</button></div><p class="lx-hint">Google Drive folders only, and they work reliably with an API key. For MEGA, paste the file links below.</p><p class="lx-hint">MEGA: <a href="https://mega.nz/fm" target="_blank" rel="noopener">open MEGA</a>, press Ctrl+A on your videos, Share link, Copy all, then tap the button.</p><button type="button" id="lxclip" class="go">${sv('link')}Paste all from clipboard</button><textarea id="lxlinks" rows="3" placeholder="Paste many MEGA or Drive file links, one per line. A name before the link is optional." aria-label="Paste many links"></textarea><button type="button" id="lxpaste" class="go">${sv('plus')}Add pasted links</button><details class="lx-keydet"${dkey?' open':''}><summary>Google Drive API key (optional)</summary><input id="lxdrivekey" type="password" autocomplete="off" placeholder="AIza\u2026 \u2014 only needed if the public folder view can't be read" value="${esc(dkey)}" aria-label="Google Drive API key"></details><div id="lxfi-msg" class="lx-hint" aria-live="polite"></div></div>`+
+    `<div class="lx-field" id="lxurlfield"><label for="lxurl">${sv('link')}MEGA or Drive file link</label><div class="lx-urlrow"><input id="lxurl" inputmode="url" autocomplete="off" placeholder="https://drive.google.com/file/d/&hellip; or https://mega.nz/file/&hellip;" value="${esc(x.url||'')}"><button type="button" id="lxprev" class="ghost">${sv('eye')}Preview</button></div></div>`+
+    `<div class="lx-field"><label for="lxst">${sv('pulse')}Stream status</label><div class="lx-statusrow"><select id="lxst" aria-label="Status"><option value="ready">Live</option><option value="draft">Offline</option><option value="broken">Broken</option></select><div class="lx-quick" role="group" aria-label="Quick status"><button type="button" data-st="ready">&#9679; Live</button><button type="button" data-st="draft">&#9675; Offline</button><button type="button" data-st="broken">&#10005; Broken</button></div></div></div>`+
+    `<div class="lx-field"><label for="lxnotes">${sv('note')}Private notes</label><textarea id="lxnotes" rows="2" placeholder="Private admin notes">${esc(x.notes||'')}</textarea></div>`+
+    `<div class="lxepisodes"><div class="lxep-head"><div><span class="lx-kicker">Episodes</span><h4>${sv('list')}Episode links</h4></div><button type="button" id="lxnames" class="ghost">${sv('note')}Auto-fix names</button><button type="button" id="lxadd" class="ghost">${sv('plus')}Add episode</button></div><div id="lxeps">${eps}</div><div class="lxep-foot"><span class="lx-hint">Extra MEGA or Drive links. When episodes exist, viewers pick one before playback.</span><button type="button" class="go" id="lxse">${sv('save')}Save episodes</button></div></div>`+
+    `<div class="lxed-actions"><button type="button" class="go lx-save" id="lxsave">${sv('save')}Save source</button><span class="lx-hint">Changes go live immediately after saving.</span></div>`;
+  $('#lxst').value=st;syncQuick();syncUrl();
 }
 async function put(id,patch){
-  const x={notes:'',status:'ready',...rec(id),...patch,request_id:String(id),updated_at:new Date().toISOString()},p=x.url&&X().LS.parse(x.url);
+  const x={notes:'',status:'ready',...rec(id),...patch,request_id:String(id),updated_at:new Date().toISOString()},e=X().LS.episodes(id);
+  if(!x.url&&e.length)x.url=e[0].u;
+  const p=x.url&&X().LS.parse(x.url);
   if(!p)return false;x.provider=p.provider;return X().LS.save(x);
 }
 /* ---------- folder auto-import: Drive / MEGA folder -> stream link + episodes ---------- */
@@ -6664,8 +6708,8 @@ function epNum(name,idx){
 }
 function epSeason(name){const m=/S(\d{1,2})\s*E\d{1,3}/i.exec(String(name||''))||/\bSeason[\s._-]*(\d{1,2})\b/i.exec(String(name||''));return m?String(+m[1]):''}
 function videosFrom(list){
-  const arr=list.filter(f=>f&&f.url).slice().sort((a,b)=>natCmp(a.name,b.name));
-  return arr.map((f,i)=>{const t=cleanTitle(f.name);return {name:f.name||'',s:epSeason(f.name),n:epNum(f.name,i),t:t||('Episode '+(i+1)),u:f.url}});
+  const arr=list.filter(f=>f&&f.url).slice().sort((a,b)=>natCmp(a.dir,b.dir)||natCmp(a.name,b.name));
+  return arr.map((f,i)=>{const t=cleanTitle(f.name);return {name:f.name||'',s:epSeason(f.name)||epSeason(f.dir),n:epNum(f.name,i),t:t||('Episode '+(i+1)),u:f.url}});
 }
 function driveId(u){
   const m=/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/|open\?id=)([\w-]+)/.exec(u)||/drive\.google\.com\/.*[?&]id=([\w-]+)/.exec(u);
@@ -6686,13 +6730,13 @@ async function driveFiles(id,key){
   let apiErr='';
   if(key){
     try{
-      const q=encodeURIComponent("'"+id+"' in parents and trashed = false");
-      const u='https://www.googleapis.com/drive/v3/files?q='+q+'&fields='+encodeURIComponent('files(id,name,mimeType)')+'&orderBy=name_natural&pageSize=1000&key='+encodeURIComponent(key);
-      const d=JSON.parse(await fetchText(u));
-      if(d.error)throw new Error(d.error.message||'Drive API error');
-      const files=(d.files||[]).filter(f=>f.mimeType!=='application/vnd.google-apps.folder'&&!/^application\/vnd\.google-apps\./.test(f.mimeType||''));
-      if(files.length)return files.map(f=>({name:f.name||'',url:'https://drive.google.com/file/d/'+f.id+'/view'}));
-      apiErr='No files found in that folder.';
+      const ls=async fid=>{const d=JSON.parse(await fetchText('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+fid+"' in parents and trashed = false")+'&fields='+encodeURIComponent('files(id,name,mimeType)')+'&pageSize=1000&key='+encodeURIComponent(key)));return d.files||[]};
+      const top=await ls(id),files=[];
+      const add=(l,dir)=>l.forEach(f=>{if(/^video\//.test(f.mimeType)||/\.(mp4|mkv|m4v|webm|mov|avi)$/i.test(f.name))files.push({name:f.name,dir,url:'https://drive.google.com/file/d/'+f.id+'/view'})});
+      add(top,'');
+      for(const d of top.filter(f=>f.mimeType==='application/vnd.google-apps.folder'))add(await ls(d.id),d.name);
+      if(files.length)return files;
+      apiErr='No videos found in that folder.';
     }catch(e){apiErr=e&&e.name==='AbortError'?'Drive API timed out.':((e&&e.message)||'Drive API failed.')}
   }
   const direct='https://drive.google.com/embeddedfolderview?id='+id+'#list';
@@ -6702,23 +6746,78 @@ async function driveFiles(id,key){
   }
   throw new Error(apiErr||'Could not read that Drive folder. Make sure it is shared as \u201cAnyone with the link\u201d, or add a Google Drive API key.');
 }
-async function megaFiles(id){
-  const txt=await fetchText('https://g.api.mega.co.nz/cs?id=0&n='+encodeURIComponent(id),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([{a:'f',c:1,r:1,p:id}])},9000);
-  const d=JSON.parse(txt),root=Array.isArray(d)?d[0]:d;
-  if(typeof root==='number'||root<0)throw new Error('MEGA could not read that folder (error '+root+'). Make sure it is a public folder link.');
-  if(!root||!Array.isArray(root.f))throw new Error('MEGA did not return a file list.');
-  const files=root.f.filter(n=>n&&n.t===0&&n.h).map(n=>({name:(n.a&&n.a.n)||n.h,url:'https://mega.nz/file/'+n.h+(n.k?'#'+n.k:'')}));
-  if(!files.length)throw new Error('No files found in that MEGA folder.');
-  if(files.some(f=>!X().LS.parse(f.url)))throw new Error('MEGA did not return usable file keys for this folder. Use a Google Drive folder or paste the links manually.');
-  return files;
-}
 async function folderFiles(url){
   const u=String(url||'').trim();if(!/^https:\/\//i.test(u))throw new Error('Paste a full https:// Google Drive or MEGA folder link.');
   const did=driveId(u);
   if(did){const key=((($('#lxdrivekey')||{}).value||'').trim())||(()=>{try{return localStorage.getItem('lumen_drive_key')||''}catch(e){return ''}})();return await driveFiles(did,key)}
-  const mm=/mega\.nz\/folder\/([\w-]+)/i.exec(u);
-  if(mm)return await megaFiles(mm[1]);
+  if(/mega\.nz\/folder\//i.test(u))throw new Error('MEGA folders cannot be imported. In MEGA, select the files, copy their links, and paste them in the box below.');
   throw new Error('That is not a Google Drive or MEGA folder link.');
+}
+async function applyFiles(files){
+  const eps=files.length>1?files.map(f=>({s:f.s,n:f.n,t:f.t,u:f.u})):[];
+  if(!await put(cur,{url:files[0].u,status:'ready'}))throw new Error('Could not save. Check that you are signed in.');
+  const res=await X().LS.saveEpisodes(cur,eps);
+  dirty=false;list();drawStreams();edit();
+  say((files.length>1?'Added '+files.length+' episodes':'Link added')+(res==='db'?'':' on this device only'));
+}
+/* ---------- episode names: read the real file name, tidy it, use official TMDB titles ---------- */
+const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+async function megaName(u){
+  const m=/mega\.nz\/(?:file|embed)\/([\w-]+)#([\w-]+)/.exec(u);if(!m)return '';
+  const d=JSON.parse(await fetchText('https://g.api.mega.co.nz/cs?id='+Date.now(),{method:'POST',body:JSON.stringify([{a:'g',p:m[1]}])})),at=d&&d[0]&&d[0].at;
+  const k=b64u(m[2]);if(!at||k.length!==32)return '';
+  const raw=k.slice(0,16).map((v,i)=>v^k[i+16]),data=b64u(at);
+  const key=await crypto.subtle.importKey('raw',raw,'AES-CBC',false,['encrypt','decrypt']);
+  /* MEGA pads with zeros, so add one valid padding block for WebCrypto */
+  const pad=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv:data.slice(-16)},key,new Uint8Array(0)));
+  const all=new Uint8Array(data.length+pad.length);all.set(data);all.set(pad,data.length);
+  const txt=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-CBC',iv:new Uint8Array(16)},key,all)).replace(/\0+$/,'');
+  return txt.startsWith('MEGA')?(JSON.parse(txt.slice(4)).n||''):'';
+}
+async function driveName(u){
+  const id=(/\/file\/d\/([\w-]+)/.exec(u)||/[?&]id=([\w-]+)/.exec(u)||[])[1];
+  let key='';try{key=localStorage.getItem('lumen_drive_key')||''}catch(e){}
+  if(!id||!key)return '';
+  return JSON.parse(await fetchText('https://www.googleapis.com/drive/v3/files/'+id+'?fields=name&key='+encodeURIComponent(key))).name||'';
+}
+const fileName=u=>(/mega\.nz/.test(u)?megaName(u):driveName(u)).catch(()=>'');
+const tidy=n=>cleanTitle(String(n||'').replace(/\[[^\]]*\]|\([^)]*\)/g,' ').replace(/[._]+/g,' ').replace(/\b(2160p|1080p|720p|480p|4k|web-?dl|webrip|blu-?ray|hdtv|x26[45]|h ?26[45]|hevc|aac|10bit)\b.*$/i,'').replace(/\s+/g,' ').trim());
+const placeholder=t=>!t||/^(episode|ep)\s*\d+$/i.test(t);
+async function fixNames(eps,title,force){
+  const names=await Promise.all(eps.map(e=>fileName(e.u)));
+  const out=eps.map((e,i)=>{const f=names[i],x={...e};if(f){const bare=f.replace(/\.[a-z0-9]{2,4}$/i,'');x.s=epSeason(bare)||x.s;x.n=epNum(bare,+x.n-1||i);if(force||placeholder(x.t)){let t=tidy(f);if(title&&t.toLowerCase().startsWith(title.toLowerCase()))t=t.slice(title.length).replace(/^[\s\-:]+/,'');x.t=t||'Episode '+x.n}}return x});
+  let official=0;
+  try{
+    const r=requests.find(q=>String(q.id)===cur);
+    if(r&&r.format!=='Movie'){
+      const found=(await tj('/search/tv?query='+encodeURIComponent(title))).results||[];
+      const show=found.find(v=>String(v.id)===String(r.tmdb))||found.find(v=>v.name.toLowerCase()===title.toLowerCase());
+      if(show){const seasons={};for(const x of out){const s=+x.s||1;if(!(s in seasons))seasons[s]=await tj('/tv/'+show.id+'/season/'+s).then(d=>d.episodes||[],()=>[]);const hit=seasons[s].find(q=>q.episode_number===+x.n);if(hit&&hit.name&&!placeholder(hit.name)&&(force||placeholder(x.t)||names[out.indexOf(x)])){x.t=hit.name;official++}}}
+    }
+  }catch(e){}
+  out.sort((a,b)=>(+a.s||1)-(+b.s||1)||(+a.n||0)-(+b.n||0));
+  return {eps:out,read:names.filter(Boolean).length,official};
+}
+async function fixNamesClick(){
+  const eps=readEps();if(!eps.length)return say('Add episode links first');
+  say('Reading names\u2026');
+  const res=await fixNames(eps,(requests.find(q=>String(q.id)===cur)||{}).title||'',true);
+  if(!res.read&&!res.official)return say('Could not read any names. Check the links.');
+  $('#lxeps').innerHTML=res.eps.map(ep).join('');dirty=true;syncUrl();
+  say('Names fixed. Check them, then press Save episodes.');
+}
+async function pasteLinks(){
+  const got=[];
+  ($('#lxlinks').value||'').split('\n').forEach(l=>{const us=l.match(/https:\/\/[^\s,;<>"']+/g)||[];us.forEach(u=>got.push({u,name:us.length===1?l.replace(u,'').trim():''}))});
+  if(!got.length)return fiMsg('No links found. Copy them from MEGA first.','bad');
+  if(got.some(g=>!X().LS.parse(g.u)))return fiMsg('Use MEGA file links (not folder links) or Drive file links.','bad');
+  const old=readEps(),seen=new Set(old.map(e=>e.u)),fresh=got.filter(g=>!seen.has(g.u)&&seen.add(g.u));
+  if(!fresh.length)return fiMsg('Those links are already added.','bad');
+  if(fresh.every(g=>g.name))fresh.sort((a,b)=>natCmp(a.name,b.name));
+  const files=old.concat(fresh.map((g,i)=>({s:epSeason(g.name),n:epNum(g.name,old.length+i),t:cleanTitle(g.name)||'Episode '+(old.length+i+1),u:g.u})));
+  fiMsg('Reading episode names\u2026');
+  const named=(await fixNames(files,(requests.find(q=>String(q.id)===cur)||{}).title||'',false)).eps;
+  try{await applyFiles(named)}catch(e){fiMsg(e.message,'bad')}
 }
 async function importFolder(){
   if(!cur)return say('Select a title first');
@@ -6729,17 +6828,7 @@ async function importFolder(){
     const raw=await folderFiles(url);
     const files=videosFrom(raw).filter(f=>X().LS.parse(f.u));
     if(!files.length)throw new Error('No usable video links found in that folder.');
-    const first=files[0];
-    const ok=await put(cur,{url:first.u,status:'ready'});
-    if(!ok)throw new Error('Could not save the imported link.');
-    let res='';
-    if(files.length>1)res=await X().LS.saveEpisodes(cur,files.map(f=>({s:f.s,n:f.n,t:f.t,u:f.u})));
-    dirty=false;list();drawStreams();
-    const n=files.length;
-    say(n>1?'Imported '+n+' videos from the folder':'Folder link imported');
-    edit();
-    const m=$('#lxfi-msg');if(m){m.textContent=n>1?('Imported '+n+' videos: \u201c'+files[0].name+'\u201d is the main source, all '+n+' are saved as episodes.'):('Imported \u201c'+files[0].name+'\u201d as the main source.');m.className='lx-hint ok'}
-    if(n>1&&res!=='db')say('Episodes saved on this device only');
+    await applyFiles(files);
   }catch(err){
     box.classList.remove('lx-fi-busy');btn.disabled=false;
     const msg=(err&&err.name==='AbortError')?'The folder request timed out.':((err&&err.message)||'Could not read that folder.');
@@ -6747,6 +6836,7 @@ async function importFolder(){
   }
 }
 adm.addEventListener('input',e=>{
+  if(e.target.matches('[data-u]'))syncUrl();
   if(e.target.id==='lxaq')list();
   else if(e.target.id==='lxaf')list();
   else if(e.target.id==='lxdrivekey'){try{localStorage.setItem('lumen_drive_key',e.target.value.trim())}catch(x){}}
@@ -6762,13 +6852,17 @@ adm.addEventListener('click',async e=>{
   const qs=hit('[data-st]');if(qs){const s=$('#lxst');if(s){s.value=qs.dataset.st;dirty=true;syncQuick()}return}
   const bulk=hit('[data-b]');if(bulk){let ok=0;for(const id of sel)if(await put(id,{status:bulk.dataset.b}))ok++;say(`Updated ${ok} of ${sel.size} (titles without a link are skipped)`);list();if(!dirty)edit();return}
   if(hit('#lxfi')){importFolder();return}
+  if(hit('#lxpaste')){pasteLinks();return}
+  if(hit('#lxclip')){try{$('#lxlinks').value=await navigator.clipboard.readText()}catch(x){$('#lxlinks').focus();return fiMsg('Clipboard blocked. Paste into the box, then tap Add pasted links.','bad')}pasteLinks();return}
+  if(hit('#lxnames')){fixNamesClick();return}
   if(hit('#lxadd')){$('#lxeps').insertAdjacentHTML('beforeend',ep());dirty=true;return}
-  const rm=hit('[data-rm]');if(rm){rm.closest('.lxep').remove();dirty=true;return}
+  const rm=hit('[data-rm]');if(rm){rm.closest('.lxep').remove();dirty=true;syncUrl();return}
   if(hit('#lxprev')){const r=requests.find(x=>String(x.id)===cur);X().play(r,$('#lxurl').value.trim());return}
-  if(hit('#lxsave')){const ok=await put(cur,{url:$('#lxurl').value.trim(),status:$('#lxst').value,notes:$('#lxnotes').value});say(ok?'Source saved':'Not saved. Check the link and your sign-in.');if(ok){dirty=false;list();drawStreams();edit()}return}
-  if(hit('#lxse')){const data=[...adm.querySelectorAll('.lxep')].map((n,k)=>({s:n.querySelector('[data-s]').value.trim(),n:n.querySelector('[data-n]').value||String(k+1),t:n.querySelector('[data-t]').value,u:n.querySelector('[data-u]').value.trim()})).filter(x=>x.u);
+  if(hit('#lxsave')||hit('#lxse')){const data=readEps();
     if(data.some(x=>!X().LS.parse(x.u)))return say('One of the episode links is invalid');
-    const res=await X().LS.saveEpisodes(cur,data);dirty=false;say(res==='db'?'Episodes saved':'Episodes saved on this device only');list();drawStreams();return}
+    const url=data.length?data[0].u:$('#lxurl').value.trim();
+    if(!await put(cur,{url,status:$('#lxst').value,notes:$('#lxnotes').value}))return say('Not saved. Add a valid link and check your sign-in.');
+    const res=await X().LS.saveEpisodes(cur,data);dirty=false;say(res==='db'?'Saved':'Saved, but episodes are on this device only');list();drawStreams();edit();return}
 });
 window.LumenAdmin={open(id){if(!X().admin())return say('Admins only');if(id){cur=String(id);dirty=false}adm.classList.add('on');mobTab('lib');list();if(!dirty)edit()}};
 
@@ -6942,5 +7036,62 @@ body .stream-nav button,body .stream-topbar button{white-space:nowrap}
 body .stream-footer .sf-social a,body .stream-footer .sf-pow a{padding:10px 14px!important;border-radius:14px!important;background:#ffffff12!important;border:1px solid #ffffff26!important}
 @media(max-width:1500px){body .stream-topbar{gap:8px}body .stream-nav{gap:2px!important}}
 </style>
+<script>
+/* ---------- saga requests: offer the whole movie series ---------- */
+(()=>{let pass=false,busy=false;
+const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+async function findSaga(){
+  const raw=$('f-title').value.trim(),y=(/\((\d{4})\)\s*$/.exec(raw)||[])[1],name=raw.replace(/\s*\(\d{4}\)\s*$/,'');
+  const found=(await tj('/search/movie?query='+encodeURIComponent(name))).results||[];
+  const hit=found.find(m=>m.id===pickedTid&&norm(m.title)===norm(name))||found.find(m=>norm(m.title)===norm(name)&&(!y||String(m.release_date).startsWith(y)));
+  if(!hit)return null;
+  const col=(await tj('/movie/'+hit.id)).belongs_to_collection;if(!col)return null;
+  const today=new Date().toISOString().slice(0,10);
+  const parts=((await tj('/collection/'+col.id)).parts||[]).filter(p=>p.release_date&&p.release_date<=today&&p.release_date<'2027').sort((a,b)=>a.release_date.localeCompare(b.release_date));
+  return parts.length>1?{hit,parts,name:col.name.replace(/\s*Collection$/i,'')+' Saga'}:null;
+}
+const artOf=p=>p&&(p.__art||(p.backdrop_path||p.still_path||p.poster_path?IMG+'w300'+(p.backdrop_path||p.still_path||p.poster_path):''));
+function ask(s){return new Promise(done=>{
+  const w=document.createElement('div');w.id='sagaPop';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
+  w.innerHTML='<div class="sg-box"><h3>Do you want to get the whole series or selected ones only?</h3><div class="sg-list"></div><div class="sg-acts"></div></div>';
+  s.parts.forEach(p=>{const l=document.createElement('label'),i=document.createElement('i'),t=document.createElement('span'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.value=p.id;t.textContent=p.title+' ('+p.release_date.slice(0,4)+')';if(artOf(p))i.style.backgroundImage='url("'+artOf(p)+'")';l.append(i,t,c);w.querySelector('.sg-list').append(l)});
+  const end=v=>{w.remove();done(v)};
+  [['Whole saga',()=>end(s.parts)],['Selected only',()=>{const ids=[...w.querySelectorAll('input:checked')].map(c=>+c.value);if(ids.length)end(s.parts.filter(p=>ids.includes(p.id)));else toast('Pick at least one movie','warn')}],['Just this movie',()=>end([])],['Cancel',()=>end(null)]].forEach(([t,f])=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;w.querySelector('.sg-acts').append(b)});
+  document.body.append(w);
+})}
+/* ---------- episode screen: separate art for every movie or episode ---------- */
+const cache={};
+const get=p=>cache[p]||(cache[p]=tj(p).catch(()=>({})));
+async function epArt(e,show){
+  const y=(/\((\d{4})\)\s*$/.exec(e.t||'')||[])[1],name=String(e.t||'').replace(/\s*\(\d{4}\)\s*$/,'').replace(/\s*:\s*/g,' ').trim();
+  const base=String(show.title||'').replace(/\s*\(\d{4}\)\s*$/,'').replace(/\s+saga$/i,'');
+  if(!y){const tv=((await get('/search/tv?query='+encodeURIComponent(base))).results||[]).find(v=>norm(v.name)===norm(base));
+    if(tv){const eps=(await get('/tv/'+tv.id+'/season/'+(+e.s||1))).episodes||[];const u=artOf(eps.find(q=>q.episode_number===+e.n));if(u)return u}}
+  if(!name||/^(episode|ep)\s*\d+$/i.test(name))return '';
+  const r=(await get('/search/movie?query='+encodeURIComponent(name))).results||[];
+  return artOf(r.find(m=>y&&String(m.release_date).startsWith(y))||r.find(m=>norm(m.title)===norm(name)))||'';
+}
+const list=document.getElementById('lxel');
+if(list)new MutationObserver(()=>{
+  const title=(list.closest('.lxfull').querySelector('h2')||{}).textContent,show=requests.find(r=>r.title===title);if(!show)return;
+  const all=LS.episodes(show.id);
+  list.querySelectorAll('.lxepi').forEach(row=>{const b=row.querySelector('[data-i]'),e=b&&all[+b.dataset.i];if(e)epArt(e,show).then(u=>{if(u){const i=row.querySelector('i');i.style.backgroundImage='url("'+u+'")';i.style.backgroundSize='cover';i.style.textShadow='0 1px 8px #000'}})});
+}).observe(list,{childList:true});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='form'||pass||!UID||$('f-fmt').value==='TV'||!$('f-title').value.trim()||!$('f-name').value.trim()||settings.open===false)return;
+  e.preventDefault();e.stopPropagation();if(busy)return;busy=true;
+  let saga=null,pick=[];
+  try{saga=await findSaga();if(saga)pick=await ask(saga)}catch(x){}
+  if(pick){
+    if(pick.length>1){
+      $('f-title').value=saga.name;pickedTid=saga.hit.id;
+      $('f-notes').value='Saga request: '+pick.map(p=>p.title+' ('+p.release_date.slice(0,4)+')').join(', ')+($('f-notes').value.trim()?'. '+$('f-notes').value.trim():'');
+    }else if(pick.length===1){$('f-title').value=pick[0].title+' ('+pick[0].release_date.slice(0,4)+')';pickedTid=pick[0].id;pickedImg=pick[0].poster_path?IMG+'w342'+pick[0].poster_path:''}
+    pass=true;e.target.requestSubmit();pass=false;
+  }
+  busy=false;
+},true);
+})();
+</script>
 </body>
 </html>
